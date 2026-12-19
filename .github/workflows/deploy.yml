@@ -33,9 +33,9 @@ jobs:
       - run: npm run build
         env:
           # Set these as repository variables when rojr.co points here:
-          # SITE_URL=https://www.rojr.co and BASE_PATH=/
-          SITE_URL: ${{ vars.SITE_URL || 'https://rojrco.github.io' }}
-          BASE_PATH: ${{ vars.BASE_PATH || '/rojr-photos' }}
+          # Defaults to https://rojr.co with base /
+          SITE_URL: ${{ vars.SITE_URL || 'https://rojr.co' }}
+          BASE_PATH: ${{ vars.BASE_PATH || '/' }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

@@ -48,8 +48,9 @@ For an About portrait, add the photo to a shoot folder (or a hidden shoot such a
 ## Publishing
 
 - Pushing to `main` builds and deploys (`.github/workflows/deploy.yml`). Check the Actions tab if a deploy fails.
-- Until rojr.co points here, the site lives at https://rojrco.github.io/rojr-photos/ with base path `/rojr-photos`. Always build links with `url()` from `src/lib/shoots.ts`, never hard-coded `/` paths.
-- Moving to rojr.co: add `public/CNAME` containing `www.rojr.co`, set repository variables `SITE_URL=https://www.rojr.co` and `BASE_PATH=/`, set the custom domain in Settings › Pages, and point DNS (CNAME `www` → `rojrco.github.io`, apex A records to GitHub Pages' IPs). JR makes the DNS change at his registrar.
+- The site lives at https://rojr.co (custom domain `rojr.co` in Settings › Pages, `public/CNAME`). Base path is `/`. Always build links with `url()` from `src/lib/shoots.ts`, never hard-coded `/` paths, so a base path change stays easy.
+- DNS is at GoDaddy (GoDaddy nameservers ns47/ns48.domaincontrol.com): four A records on `@` to GitHub Pages (185.199.108-111.153), `www` CNAME to `rojrco.github.io`, Google Workspace MX `smtp.google.com` and SPF TXT. Never remove the Google records: they carry hello@rojr.co email. JR makes DNS changes in GoDaddy.
+- Squarespace is cancelled; Google Workspace is billed directly by Google.
 
 ## Limits to watch
 - GitHub Pages sites should stay under about 1 GB. At web size that's roughly 2,000+ photos; mention it to JR if the repo grows past ~600 MB.

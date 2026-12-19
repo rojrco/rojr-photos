@@ -1,10 +1,8 @@
 import { defineConfig } from 'astro/config';
 
-// While the site lives at https://rojrco.github.io/rojr-photos/ it needs a base path.
-// Once rojr.co points here, set SITE_URL=https://www.rojr.co and BASE_PATH=/ in the
-// GitHub workflow (or just change the defaults below).
-const site = process.env.SITE_URL || 'https://rojrco.github.io';
-const base = process.env.BASE_PATH || '/rojr-photos';
+// The site lives at https://rojr.co (custom domain set in Settings › Pages, DNS at GoDaddy).
+const site = process.env.SITE_URL || 'https://rojr.co';
+const base = process.env.BASE_PATH || '/';
 
 export default defineConfig({
   site,
