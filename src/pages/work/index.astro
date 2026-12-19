@@ -10,24 +10,24 @@ const filters = ['All', ...all.filter((c) => shoots.some((s) => s.data.categorie
 <Base title="Every shoot" current="work" description="Every shoot by JR Francisco: portraits, models, couples, families and brands in Winnipeg.">
   <div class="wrap" style="padding-top:clamp(24px,4vw,56px)">
     <div class="bar" style="align-items:flex-end;margin:0">
-      <h1 class="page-title wide">Every shoot</h1>
+      <h1 class="page-title wide" data-reveal>Every shoot</h1>
       <p class="muted" style="margin:0 0 12px" aria-live="polite">Showing <span data-count>{shoots.length}</span> of {shoots.length}</p>
     </div>
-    <div class="filters" role="group" aria-label="Filter shoots">
+    <div class="filters" role="group" aria-label="Filter shoots" data-reveal style="--i:1">
       {filters.map((f) => (
         <button type="button" class="pill" data-filter={f} aria-pressed={f === 'All' ? 'true' : 'false'}>{f}</button>
       ))}
     </div>
-    <div class="cards">
+    <div class="cards" data-stagger>
       {shoots.map((s) => (
         <a class="card" href={url(`work/${s.slug}/`)} data-cats={s.data.categories.join(',')}>
-          <div class="im"><Image src={s.coverImg} alt={s.data.title} widths={[400, 700, 1000]} sizes="(max-width: 560px) 100vw, (max-width: 900px) 50vw, 33vw" /></div>
+          <div class="im" data-wipe><Image src={s.coverImg} alt={s.data.title} widths={[400, 700, 1000]} sizes="(max-width: 560px) 100vw, (max-width: 900px) 50vw, 33vw" /></div>
           <span class="n">{s.data.title}</span>
           <span class="t">{s.data.tags}</span>
         </a>
       ))}
     </div>
-    <div class="callout">
+    <div class="callout" data-reveal>
       <p class="wide">Have something else in mind?</p>
       <a class="pill on" href={url('book/')}>Book a shoot</a>
     </div>

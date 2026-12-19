@@ -19,6 +19,9 @@ const icons: Record<string, string> = {
 const hero = site.hero.map((h, i) => ({ ...h, i, img: photo(h.shoot, h.photo) }));
 const steps = site.steps.map((s) => ({ ...s, img: photo(s.shoot, s.photo) }));
 const tileClass = ['b-1', 'b-2', 'b-4', 'b-5'];
+// Two strips of photos that drift sideways on scroll: a second and third photo from each shoot.
+const pick = (n: number) => shoots.filter((s) => s.photos.length > n).map((s) => ({ slug: s.slug, title: s.data.title, img: s.photos[n].img }));
+const driftRows = [pick(1).slice(0, 7), pick(2).reverse().slice(0, 7)];
 const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 function button(h: (typeof hero)[number]) {
   return `<button class="ico" type="button" data-show="${h.i}" data-caption="${esc(h.caption)}" aria-label="${esc(h.label)}" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true">${icons[h.icon]}</svg></button>`;
@@ -32,38 +35,49 @@ function button(h: (typeof hero)[number]) {
       ))}
       <div class="shade"></div>
     </div>
-    <h1 class="hero-title wide">
+    <h1 class="hero-title wide" data-stagger>
       <span>hey, i'm jr <Fragment set:html={button(hero[0])} /></span>
       <span><Fragment set:html={button(hero[1])} /> portraits &amp; people,</span>
       <span class="accent">made in winnipeg <Fragment set:html={button(hero[2])} /></span>
     </h1>
     <div class="ico-row"><Fragment set:html={hero.map(button).join('')} /></div>
-    <p class="hero-tag">{site.tagline}</p>
+    <p class="hero-tag" data-reveal style="--i:3">{site.tagline}</p>
     <p class="hero-cap" data-cap aria-live="polite"></p>
   </section>
 
   <section class="band" id="about">
-    <div class="grid">
+    <div class="grid" data-stagger>
       <p class="big wide">{site.intro.headline}</p>
       <p class="txt">{site.intro.text}</p>
+    </div>
+    <div class="drift" aria-hidden="true">
+      {driftRows.map((row, r) => (
+        <div class="drift-row" data-drift={r === 0 ? '1' : '-1'}>
+          {row.map((d) => (
+            <a href={url(`work/${d.slug}/`)} tabindex="-1">
+              <Image src={d.img} alt="" widths={[320, 640]} sizes="(max-width: 600px) 260px, 480px" style={`aspect-ratio:${d.img.width}/${d.img.height}`} />
+            </a>
+          ))}
+        </div>
+      ))}
     </div>
   </section>
 
   <section class="wrap" style="padding-top:clamp(40px,5vw,72px)">
     <div class="bar">
-      <h2 class="h2 wide" style="margin:0">Fresh from the lab</h2>
-      <a class="pill" href={url('work/')}>All work</a>
+      <h2 class="h2 wide" style="margin:0" data-reveal>Fresh from the lab</h2>
+      <a class="pill" href={url('work/')} data-reveal style="--i:1">All work</a>
     </div>
     <div class="bento">
       {featured.map((s, i) => (
         <>
           {i === 2 && (
-            <a class="tile b-cta" href={url('work/')}>
+            <a class="tile b-cta" href={url('work/')} data-reveal style="--i:2">
               <span class="wide">See every shoot</span>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8" /></svg>
             </a>
           )}
-          <a class={`tile ${tileClass[i]}`} href={url(`work/${s.slug}/`)}>
+          <a class={`tile ${tileClass[i]}`} href={url(`work/${s.slug}/`)} data-wipe>
             <Image src={s.coverImg} alt={s.data.title} widths={[480, 900, 1400]} sizes={i === 0 ? '(max-width: 760px) 100vw, 50vw' : '(max-width: 760px) 50vw, 25vw'} />
             <span class="lbl"><span class="n">{s.data.title.split(' · ')[0]}</span><span class="t">{s.data.tags}</span></span>
           </a>
@@ -71,7 +85,7 @@ function button(h: (typeof hero)[number]) {
       ))}
     </div>
 
-    <nav class="rows" aria-label="All shoots">
+    <nav class="rows" aria-label="All shoots" data-stagger>
       {shoots.map((s) => (
         <a class="row" href={url(`work/${s.slug}/`)}>
           <span class="n">{s.data.title}</span>
@@ -81,10 +95,10 @@ function button(h: (typeof hero)[number]) {
     </nav>
 
     <section class="section">
-      <h2 class="h2 wide">A shoot in three steps</h2>
+      <h2 class="h2 wide" data-reveal>A shoot in three steps</h2>
       <div class="steps">
         {steps.map((s, i) => (
-          <div class="step">
+          <div class="step" data-wipe>
             <Image src={s.img} alt="" widths={[480, 900]} sizes="(max-width: 760px) 100vw, 33vw" />
             <div class="c"><p class="num wide">{i + 1}</p><p class="ttl">{s.title}</p></div>
           </div>

@@ -32,6 +32,7 @@ const nav = [
     <meta property="og:type" content="website" />
     {image && <meta property="og:image" content={new URL(image, Astro.site)} />}
     <meta name="theme-color" content="#ECE5D8" />
+    <script is:inline>if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('motion');</script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -48,16 +49,17 @@ const nav = [
       <slot />
     </main>
     <footer class="site-footer">
-      <p class="cta wide">Let's make something</p>
-      <div class="links">
+      <p class="cta wide" data-reveal>Let's make something</p>
+      <div class="links" data-reveal style="--i:1">
         <a class="pill" href={`mailto:${site.email}`} style="text-transform:none">{site.email}</a>
         <a class="pill" href={site.instagram}>Instagram</a>
       </div>
-      <p class="mark wide" aria-hidden="true">jr francisco</p>
+      <p class="mark wide" aria-hidden="true" data-reveal>jr francisco</p>
       <div class="base">
         <span>{site.location}</span>
         <span><a href={site.instagram}>Instagram</a><a href={site.linkedin}>LinkedIn</a></span>
       </div>
     </footer>
+    <script>import '../scripts/motion.ts';</script>
   </body>
 </html>

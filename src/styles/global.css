@@ -151,7 +151,8 @@ main { display: block; }
 .meta { display: grid; grid-template-columns: auto auto; gap: 10px 28px; margin: 0; font-size: 15px; }
 .meta dt { color: var(--muted); }
 .meta dd { margin: 0; }
-.opener { width: 100%; height: auto; border-radius: 28px; margin-bottom: 16px; }
+.opener-link { display: block; border-radius: 28px; overflow: hidden; margin-bottom: 16px; }
+.opener { width: 100%; height: auto; }
 .gallery { display: flex; flex-wrap: wrap; gap: 16px; }
 .gallery::after { content: ''; flex-grow: 999999; }
 .gallery a { position: relative; display: block; border-radius: 20px; overflow: hidden; background: var(--surface); }
@@ -226,6 +227,20 @@ main { display: block; }
 .faq details:last-child { border-bottom: 2px solid var(--fg); }
 .faq summary { cursor: pointer; font-size: 20px; font-weight: 600; }
 .faq details p { margin: 14px 0 0; font-size: 17px; }
+
+/* Scroll motion (only when html.motion is set, i.e. JS on and no reduced-motion preference) */
+.motion [data-reveal] { opacity: 0; transform: translate3d(0, 24px, 0); transition: opacity .9s cubic-bezier(.2,.7,.2,1), transform .9s cubic-bezier(.2,.7,.2,1); transition-delay: calc(var(--i, 0) * 90ms); }
+.motion [data-reveal].in { opacity: 1; transform: none; }
+.motion [data-wipe]:not([data-done]) { --p: 0; clip-path: inset(calc((1 - var(--p)) * 100%) 0 0 0); }
+.motion [data-wipe]:not([data-done]) img { transform: scale(calc(1.25 - .25 * var(--p))); transform-origin: 50% 100%; transition: none; }
+.drift { overflow: hidden; margin: clamp(48px, 6vw, 88px) calc(-1 * var(--pad)) 0; display: flex; flex-direction: column; gap: 16px; }
+.drift-row { display: flex; gap: 16px; width: max-content; will-change: transform; }
+.drift-row:nth-child(1) { margin-left: -12vw; }
+.drift-row:nth-child(2) { margin-left: -28vw; }
+.drift-row a { display: block; height: clamp(170px, 22vw, 320px); border-radius: 20px; overflow: hidden; flex-shrink: 0; }
+.drift-row a:hover { opacity: 1; }
+.drift-row img { height: 100%; width: auto; object-fit: cover; transition: transform .5s; }
+.drift-row a:hover img { transform: scale(1.04); }
 
 @media (max-width: 1000px) {
   .sess { grid-template-columns: repeat(2, minmax(0, 1fr)); }

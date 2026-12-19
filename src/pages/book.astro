@@ -9,10 +9,10 @@ const minis = site.minis ? { ...site.minis, img: photo(site.minis.shoot, site.mi
 ---
 <Base title="Book a shoot" current="book" description={`Book a photo session with ${site.name} in ${site.location}.`}>
   <div class="wrap" style="padding-top:clamp(24px,4vw,56px)">
-    <h1 class="page-title wide">Book a shoot</h1>
-    <p class="lede">Pick a session, tell me what you have in mind, and I'll get back to you.</p>
+    <h1 class="page-title wide" data-reveal>Book a shoot</h1>
+    <p class="lede" data-reveal style="--i:1">Pick a session, tell me what you have in mind, and I'll get back to you.</p>
 
-    <div class="sess">
+    <div class="sess" data-stagger>
       {sessions.map((s, i) => (
         <div class={`sc${i === 0 ? ' on' : ''}`} data-session={s.name}>
           <Image src={s.img} alt="" widths={[400, 800]} sizes="(max-width: 600px) 100vw, (max-width: 1000px) 50vw, 20vw" />
@@ -37,18 +37,18 @@ const minis = site.minis ? { ...site.minis, img: photo(site.minis.shoot, site.mi
         </div>
       )}
     </div>
-    <p class="terms">{site.booking.deposit} {site.booking.travel}</p>
+    <p class="terms" data-reveal>{site.booking.deposit} {site.booking.travel}</p>
 
     <section class="section book-grid">
       <div>
-        <h2 class="h2 wide">How it works</h2>
-        <ol class="how">
+        <h2 class="h2 wide" data-reveal>How it works</h2>
+        <ol class="how" data-stagger>
           {site.steps.map((s, i) => (
             <li><span class="num wide">{i + 1}</span><span><b>{s.title.replace(/^\w/, (c) => c.toUpperCase())}.</b> {s.detail}</span></li>
           ))}
         </ol>
       </div>
-      <div class="formbox">
+      <div class="formbox" data-reveal style="--i:1">
         <form class="bform" data-form action={`mailto:${site.email}`} method="post" enctype="text/plain">
           <label class="fld">Name<input name="name" type="text" autocomplete="name" required /></label>
           <label class="fld">Email<input name="email" type="email" autocomplete="email" required /></label>
@@ -66,7 +66,7 @@ const minis = site.minis ? { ...site.minis, img: photo(site.minis.shoot, site.mi
       </div>
     </section>
 
-    <section class="section faq">
+    <section class="section faq" data-stagger>
       <h2 class="h2 wide">Questions</h2>
       {site.faq.map((f) => (
         <details><summary>{f.q}</summary><p>{f.a}</p></details>

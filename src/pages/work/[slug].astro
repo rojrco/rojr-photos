@@ -35,22 +35,22 @@ const all = [shoot.photos.find((p) => p.name === d.cover)!, ...gallery];
     <a class="back" href={url('work/')}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>All work</a>
     <div class="shoot-head">
       <div>
-        <h1 class="page-title wide">{d.title}</h1>
-        <div class="story"><Content /></div>
+        <h1 class="page-title wide" data-reveal>{d.title}</h1>
+        <div class="story" data-reveal style="--i:1"><Content /></div>
       </div>
-      <dl class="meta">
+      <dl class="meta" data-reveal style="--i:2">
         {meta.map(([k, v]) => (<><dt>{k}</dt><dd>{v}</dd></>))}
       </dl>
     </div>
 
-    <a href={largeOf(d.cover)} data-lb="0" aria-label={`Open photo 1 of ${all.length}`}>
+    <a href={largeOf(d.cover)} data-lb="0" aria-label={`Open photo 1 of ${all.length}`} class="opener-link" data-wipe>
       <Image class="opener" src={shoot.coverImg} alt={`${d.title}, cover photo`} widths={[800, 1400, 2000]} sizes="100vw" loading="eager" fetchpriority="high" />
     </a>
     <div class="gallery">
       {gallery.map((p, i) => {
         const r = p.img.width / p.img.height;
         return (
-          <a href={largeOf(p.name)} data-lb={i + 1} style={`flex-grow:${(r * 100).toFixed(2)};flex-basis:${(r * 320).toFixed(0)}px`} aria-label={`Open photo ${i + 2} of ${all.length}`}>
+          <a href={largeOf(p.name)} data-lb={i + 1} data-wipe style={`flex-grow:${(r * 100).toFixed(2)};flex-basis:${(r * 320).toFixed(0)}px`} aria-label={`Open photo ${i + 2} of ${all.length}`}>
             <i style={`padding-bottom:${(100 / r).toFixed(3)}%`}></i>
             <Image src={p.img} alt={`${d.title}, photo ${i + 2}`} widths={[480, 800, 1200]} sizes="(max-width: 600px) 100vw, 50vw" />
           </a>
@@ -58,7 +58,7 @@ const all = [shoot.photos.find((p) => p.name === d.cover)!, ...gallery];
       })}
     </div>
 
-    <a class="next" href={url(`work/${next.slug}/`)}>
+    <a class="next" href={url(`work/${next.slug}/`)} data-reveal>
       <span><span class="k">Next shoot</span><span class="n wide">{next.data.title}</span></span>
       <Image src={next.coverImg} alt="" width={240} height={300} />
     </a>

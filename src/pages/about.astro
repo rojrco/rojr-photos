@@ -19,24 +19,24 @@ const portraitImg = portrait ? photo(portrait.shoot, portrait.photo) : null;
   <div class="wrap" style="padding-top:clamp(24px,4vw,56px)">
     <section class="about-top">
       <div>
-        <h1 class="wide">hi, i'm jr.</h1>
-        <p class="lede">{site.about.bio}</p>
-        <dl class="facts">
+        <h1 class="wide" data-reveal>hi, i'm jr.</h1>
+        <p class="lede" data-reveal style="--i:1">{site.about.bio}</p>
+        <dl class="facts" data-reveal style="--i:2">
           <dt>Based in</dt><dd>{site.location}</dd>
           <dt>Shooting since</dt><dd>{site.about.since}</dd>
           <dt>Instagram</dt><dd><a href={site.instagram}>{site.instagramHandle}</a></dd>
         </dl>
       </div>
-      <div class="portrait">
+      <div class="portrait" data-wipe>
         {portraitImg ? <Image src={portraitImg} alt={`Portrait of ${site.name}`} widths={[500, 900]} sizes="(max-width: 900px) 100vw, 40vw" /> : <span>Photo of you</span>}
       </div>
     </section>
 
     <section class="section">
-      <h2 class="h2 wide">What I shoot</h2>
+      <h2 class="h2 wide" data-reveal>What I shoot</h2>
       <div class="tiles">
         {kinds.map((k) => (
-          <a class="tl" href={url(`work/?type=${k.label.toLowerCase()}`)}>
+          <a class="tl" data-wipe href={url(`work/?type=${k.label.toLowerCase()}`)}>
             <Image src={k.img} alt="" widths={[300, 600]} sizes="(max-width: 760px) 50vw, 20vw" style={`object-position:${k.pos}`} />
             <span>{k.label}</span>
           </a>
@@ -44,7 +44,7 @@ const portraitImg = portrait ? photo(portrait.shoot, portrait.photo) : null;
       </div>
     </section>
 
-    <section class="section closing">
+    <section class="section closing" data-reveal>
       <p class="wide">{site.about.oneLiner}</p>
       <a class="pill on" href={url('book/')}>Book a shoot</a>
     </section>
