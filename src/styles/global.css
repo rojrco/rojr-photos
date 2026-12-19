@@ -265,7 +265,7 @@ main { display: block; }
   .pill { min-height: 44px; padding: 0 16px; font-size: 13px; }
   .lgw { display: none; }
   /* Hero fills the screen under the header, leaving the first line of the intro band peeking out. */
-  .hero { min-height: calc(100vh - 80px - 96px); min-height: calc(100svh - 80px - 96px); padding-block: 32px 40px; }
+  .hero { min-height: calc(100vh - 80px - var(--peek, 150px)); min-height: calc(100svh - 80px - var(--peek, 150px)); padding-block: 32px 40px; }
   .band { padding-top: 32px; border-radius: 28px 28px 0 0; }
   .hero-title { font-size: 8.4vw; }
   .hero-title .ico { display: none; }

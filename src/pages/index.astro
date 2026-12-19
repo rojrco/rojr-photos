@@ -110,6 +110,17 @@ function button(h: (typeof hero)[number]) {
 
 <script>
   const hero = document.querySelector<HTMLElement>('[data-hero]');
+  // Phones: the hero leaves room for the intro headline plus some space below it to peek out.
+  const band = document.querySelector<HTMLElement>('.band');
+  const big = band?.querySelector<HTMLElement>('.big');
+  const setPeek = () => {
+    if (!hero || !band || !big) return;
+    const pad = parseFloat(getComputedStyle(band).paddingTop) || 0;
+    hero.style.setProperty('--peek', `${Math.round(pad + big.offsetHeight + 28)}px`);
+  };
+  setPeek();
+  document.fonts?.ready.then(setPeek);
+  addEventListener('resize', setPeek);
   if (hero) {
     const bgs = hero.querySelectorAll<HTMLImageElement>('[data-bg]');
     const cap = hero.querySelector<HTMLElement>('[data-cap]')!;
