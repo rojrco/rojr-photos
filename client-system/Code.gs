@@ -1,5 +1,5 @@
 /**
- * rojr client system, phase 1: enquiries.
+ * rojr client system, phase 1: inquiries.
  *
  * Receives the Book page form and the mini sessions waitlist from rojr.co,
  * saves each one to the "rojr clients" Google Sheet, emails JR, and sends the
@@ -67,7 +67,7 @@ function setup() {
 
 /** A quick check that the web app is live: open its URL in a browser. */
 function doGet() {
-  return ContentService.createTextOutput('rojr enquiries are running.');
+  return ContentService.createTextOutput('rojr inquiries are running.');
 }
 
 /** The form posts here. */
@@ -88,7 +88,7 @@ function doPost(e) {
     lock.waitLock(10000);
     try {
       if (p.kind === 'waitlist') handleWaitlist_(email, p);
-      else handleEnquiry_(email, p);
+      else handleInquiry_(email, p);
     } finally {
       lock.releaseLock();
     }
@@ -99,8 +99,8 @@ function doPost(e) {
   }
 }
 
-function handleEnquiry_(email, p) {
-  const enquiry = {
+function handleInquiry_(email, p) {
+  const inquiry = {
     id: newId_(),
     received: new Date(),
     name: clean_(p.name, 120),
@@ -111,31 +111,31 @@ function handleEnquiry_(email, p) {
     message: clean_(p.message, 5000),
   };
   sheet_('Clients').appendRow([
-    enquiry.id, enquiry.received, cell_(enquiry.name), cell_(enquiry.email), cell_(enquiry.session),
-    cell_(enquiry.date), cell_(enquiry.location), cell_(enquiry.message), 'New', '', '',
+    inquiry.id, inquiry.received, cell_(inquiry.name), cell_(inquiry.email), cell_(inquiry.session),
+    cell_(inquiry.date), cell_(inquiry.location), cell_(inquiry.message), 'New', '', '',
   ]);
 
   // To JR: reply goes straight to the client.
   MailApp.sendEmail({
     to: CONFIG.ownerEmail,
-    replyTo: enquiry.email,
-    name: 'rojr enquiries',
-    subject: 'New enquiry: ' + (enquiry.name || enquiry.email) + ', ' + enquiry.session + ' (' + enquiry.id + ')',
-    htmlBody: ownerEnquiryEmail_(enquiry, sheet_('Clients').getParent().getUrl()),
-    body: ownerEnquiryText_(enquiry),
+    replyTo: inquiry.email,
+    name: 'rojr inquiries',
+    subject: 'New inquiry: ' + (inquiry.name || inquiry.email) + ', ' + inquiry.session + ' (' + inquiry.id + ')',
+    htmlBody: ownerInquiryEmail_(inquiry, sheet_('Clients').getParent().getUrl()),
+    body: ownerInquiryText_(inquiry),
   });
-  alertToInbox_(enquiry.id);
+  alertToInbox_(inquiry.id);
 
-  // To the client: the branded "enquiry received" email.
+  // To the client: the branded "inquiry received" email.
   const s = settings_();
-  const vars = { first_name: firstName_(enquiry.name), session: sessionPhrase_(enquiry.session) };
+  const vars = { first_name: firstName_(inquiry.name), session: sessionPhrase_(inquiry.session) };
   MailApp.sendEmail({
-    to: enquiry.email,
+    to: inquiry.email,
     replyTo: CONFIG.ownerEmail,
     name: CONFIG.senderName,
     subject: 'Thanks for reaching out',
-    htmlBody: clientEnquiryEmail_(enquiry, s, vars),
-    body: clientEnquiryText_(enquiry, s, vars),
+    htmlBody: clientInquiryEmail_(inquiry, s, vars),
+    body: clientInquiryText_(inquiry, s, vars),
   });
 }
 
@@ -143,7 +143,7 @@ function handleWaitlist_(email, p) {
   sheet_('Waitlist').appendRow([new Date(), cell_(email), cell_(clean_(p.note, 300))]);
   MailApp.sendEmail({
     to: CONFIG.ownerEmail,
-    name: 'rojr enquiries',
+    name: 'rojr inquiries',
     subject: 'Mini sessions waitlist: ' + email,
     body: email + ' joined the mini sessions waitlist.',
   });
@@ -174,7 +174,7 @@ function alertToInbox_(marker) {
       }
     }
   } catch (err) {
-    console.error('alertToInbox_', err);   // never block the enquiry over this
+    console.error('alertToInbox_', err);   // never block the inquiry over this
   }
 }
 

@@ -52,9 +52,9 @@ function prettyDate_(iso) {
   return isNaN(d) ? iso : Utilities.formatDate(d, 'America/Winnipeg', 'EEE, MMM d');
 }
 
-/* ---------- client: enquiry received ---------- */
+/* ---------- client: inquiry received ---------- */
 
-function clientEnquiryEmail_(q, s, vars) {
+function clientInquiryEmail_(q, s, vars) {
   const steps = [
     'We chat and plan the shoot together, with a shared Pinterest board for ideas.',
     'A 25% deposit holds your date. The rest is due on shoot day.',
@@ -69,10 +69,10 @@ function clientEnquiryEmail_(q, s, vars) {
     '<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 16px;' + BODY + '">' + steps + '</table>' +
     button_('See recent work', CONFIG.site + '/work/') +
     '<p style="margin:0;font-size:15px;line-height:1.6;">' + esc_(s['Reply sign-off']) + '<br><b>JR</b></p>';
-  return frame_('Enquiry received', fill_(s['Reply greeting'], vars).toLowerCase(), inner);
+  return frame_('Inquiry received', fill_(s['Reply greeting'], vars).toLowerCase(), inner);
 }
 
-function clientEnquiryText_(q, s, vars) {
+function clientInquiryText_(q, s, vars) {
   return [
     fill_(s['Reply greeting'], vars), '',
     fill_(s['Reply intro'], vars), '',
@@ -98,21 +98,21 @@ function clientWaitlistEmail_(s) {
     '<p style="margin:0;font-size:15px;line-height:1.6;">Talk soon,<br><b>JR</b></p>');
 }
 
-/* ---------- JR: new enquiry ---------- */
+/* ---------- JR: new inquiry ---------- */
 
-function ownerEnquiryEmail_(q, sheetUrl) {
+function ownerInquiryEmail_(q, sheetUrl) {
   const msg = q.message ? '<div style="background:' + C.bone + ';border-radius:14px;padding:16px 18px;margin:0 0 24px;font-size:15px;line-height:1.6;white-space:pre-wrap;">' + esc_(q.message) + '</div>' : '';
   const inner =
     summary_(q.name || q.email, [['Email', q.email], ['Session', q.session], ['Preferred date', prettyDate_(q.date) || 'Flexible'], ['Thinking', q.location], ['ID', q.id]]) +
     msg +
     button_('Reply to ' + firstName_(q.name), 'mailto:' + encodeURIComponent(q.email)) +
     '<p style="margin:0;font-size:14px;color:' + C.muted + ';">Saved in <a href="' + sheetUrl + '" style="color:' + C.rust + ';">rojr clients</a> as New. Replying to this email goes to the client.</p>';
-  return frame_('New enquiry', 'new enquiry.', inner);
+  return frame_('New inquiry', 'new inquiry.', inner);
 }
 
-function ownerEnquiryText_(q) {
+function ownerInquiryText_(q) {
   return [
-    'New enquiry (' + q.id + ')',
+    'New inquiry (' + q.id + ')',
     'Name: ' + q.name, 'Email: ' + q.email, 'Session: ' + q.session,
     'Preferred date: ' + (q.date || 'Flexible'), 'Thinking: ' + (q.location || '-'), '',
     q.message || '(no message)', '',

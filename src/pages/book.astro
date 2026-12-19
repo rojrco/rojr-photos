@@ -64,12 +64,12 @@ const minis = site.minis ? { ...site.minis, img: photo(site.minis.shoot, site.mi
           <label class="fld full">Where are you thinking? <span class="opt">optional</span><input name="location" type="text" placeholder="A park, your home, a studio…" /></label>
           <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
           <label class="fld full">Tell me about your shoot<textarea name="message" rows="5"></textarea></label>
-          <button type="submit" class="pill on" style="justify-self:start;min-height:52px" data-send>Send enquiry</button>
-          <p class="form-note" data-note>{site.formEndpoint ? `I'll get back to you within two days. You'll get a confirmation email right away.` : `This opens your email app with your enquiry ready to send to ${site.email}.`}</p>
+          <button type="submit" class="pill on" style="justify-self:start;min-height:52px" data-send>Send inquiry</button>
+          <p class="form-note" data-note>{site.formEndpoint ? `I'll get back to you within two days. You'll get a confirmation email right away.` : `This opens your email app with your inquiry ready to send to ${site.email}.`}</p>
         </form>
         <div class="sent" data-sent hidden role="status" tabindex="-1">
           <p class="h2 wide">thank you!</p>
-          <p>Your enquiry is in. A confirmation is on its way to your inbox, and I'll be in touch within two days.</p>
+          <p>Your inquiry is in. A confirmation is on its way to your inbox, and I'll be in touch within two days.</p>
         </div>
       </div>
     </section>
@@ -143,7 +143,7 @@ const minis = site.minis ? { ...site.minis, img: photo(site.minis.shoot, site.mi
     const btn = form.querySelector<HTMLButtonElement>('[data-send]')!;
     btn.disabled = true;
     btn.textContent = 'Sending…';
-    if (await send(form, 'enquiry')) {
+    if (await send(form, 'inquiry')) {
       const done = document.querySelector<HTMLElement>('[data-sent]')!;
       form.hidden = true;
       done.hidden = false;
@@ -151,10 +151,10 @@ const minis = site.minis ? { ...site.minis, img: photo(site.minis.shoot, site.mi
       return;
     }
     btn.disabled = false;
-    btn.textContent = 'Send enquiry';
+    btn.textContent = 'Send inquiry';
     const f = new FormData(form);
     const to = form.action.replace(/^mailto:/, '');
-    const subject = `Shoot enquiry: ${f.get('session')}`;
+    const subject = `Shoot inquiry: ${f.get('session')}`;
     const body = [
       `Name: ${f.get('name')}`,
       `Email: ${f.get('email')}`,
