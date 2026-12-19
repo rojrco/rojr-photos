@@ -1,7 +1,7 @@
 import { defineConfig } from 'astro/config';
 
-// The site lives at https://rojr.co (custom domain set in Settings › Pages, DNS at GoDaddy).
-const site = process.env.SITE_URL || 'https://rojr.co';
+// The site lives at https://www.rojr.co (custom domain www.rojr.co in Settings › Pages, DNS at GoDaddy).
+const site = process.env.SITE_URL || 'https://www.rojr.co';
 const base = process.env.BASE_PATH || '/';
 
 export default defineConfig({

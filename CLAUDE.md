@@ -48,7 +48,7 @@ For an About portrait, add the photo to a shoot folder (or a hidden shoot such a
 ## Publishing
 
 - Pushing to `main` builds and deploys (`.github/workflows/deploy.yml`). Check the Actions tab if a deploy fails.
-- The site lives at https://rojr.co (custom domain `rojr.co` in Settings › Pages, `public/CNAME`). Base path is `/`. Always build links with `url()` from `src/lib/shoots.ts`, never hard-coded `/` paths, so a base path change stays easy.
+- The site lives at https://www.rojr.co; rojr.co redirects there (custom domain `www.rojr.co` in Settings › Pages, `public/CNAME`). Base path is `/`. Always build links with `url()` from `src/lib/shoots.ts`, never hard-coded `/` paths, so a base path change stays easy.
 - DNS is at GoDaddy (GoDaddy nameservers ns47/ns48.domaincontrol.com): four A records on `@` to GitHub Pages (185.199.108-111.153), `www` CNAME to `rojrco.github.io`, Google Workspace MX `smtp.google.com` and SPF TXT. Never remove the Google records: they carry hello@rojr.co email. JR makes DNS changes in GoDaddy.
 - Squarespace is cancelled; Google Workspace is billed directly by Google.
 
