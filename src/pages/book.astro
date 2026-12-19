@@ -5,6 +5,7 @@ import site from '../data/site.json';
 import { photo } from '../lib/shoots';
 
 const sessions = site.sessions.map((s) => ({ ...s, img: photo(s.shoot, s.photo) }));
+const minis = site.minis ? { ...site.minis, img: photo(site.minis.shoot, site.minis.photo) } : null;
 ---
 <Base title="Book a shoot" current="book" description={`Book a photo session with ${site.name} in ${site.location}.`}>
   <div class="wrap" style="padding-top:clamp(24px,4vw,56px)">
@@ -23,7 +24,20 @@ const sessions = site.sessions.map((s) => ({ ...s, img: photo(s.shoot, s.photo) 
           </div>
         </div>
       ))}
+      {minis && (
+        <div class="sc mini">
+          <Image src={minis.img} alt="" widths={[400, 800]} sizes="(max-width: 600px) 100vw, (max-width: 1000px) 50vw, 20vw" />
+          <form class="body" data-minis action={`mailto:${site.email}`} method="post" enctype="text/plain">
+            <p class="nm wide">{minis.title}</p>
+            <p class="dt">{minis.note}</p>
+            <label class="visually-hidden" for="minis-email">Your email</label>
+            <input id="minis-email" name="email" type="email" autocomplete="email" placeholder="Your email" required />
+            <button type="submit" class="pill">Notify me</button>
+          </form>
+        </div>
+      )}
     </div>
+    <p class="terms">{site.booking.deposit} {site.booking.travel}</p>
 
     <section class="section book-grid">
       <div>
@@ -79,6 +93,15 @@ const sessions = site.sessions.map((s) => ({ ...s, img: photo(s.shoot, s.photo) 
     b.addEventListener('click', () => { pick(b.dataset.pick!); select.focus({ preventScroll: true }); })
   );
   select.addEventListener('change', () => pick(select.value));
+
+  const minis = document.querySelector<HTMLFormElement>('[data-minis]');
+  minis?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const to = minis.action.replace(/^mailto:/, '');
+    const email = String(new FormData(minis).get('email'));
+    const body = `Please add me to the mini sessions list.\n\nEmail: ${email}`;
+    location.href = `mailto:${to}?subject=${encodeURIComponent('Mini sessions list')}&body=${encodeURIComponent(body)}`;
+  });
 
   const form = document.querySelector<HTMLFormElement>('[data-form]')!;
   form.addEventListener('submit', (e) => {

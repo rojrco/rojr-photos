@@ -205,6 +205,9 @@ main { display: block; }
 .sc .pr { font-size: 15px; }
 .sc .dt { font-size: 14px; color: var(--muted); flex-grow: 1; }
 .sc .pill { min-height: 44px; font-size: 14px; padding: 0 16px; }
+.sc.mini { background: var(--surface); }
+.sc.mini input { font: inherit; font-size: 16px; padding: 12px 14px; border: 2px solid var(--fg); border-radius: 12px; background: var(--card); color: var(--fg); min-height: 46px; width: 100%; }
+.terms { margin: 20px 0 0; font-size: 15px; color: var(--muted); }
 .book-grid { display: flex; gap: clamp(32px, 5vw, 80px); flex-wrap: wrap; }
 .book-grid > div { flex: 1 1 360px; min-width: 0; }
 .book-grid > .formbox { flex: 1 1 560px; background: var(--surface); border-radius: 32px; padding: clamp(28px, 4vw, 48px); }
