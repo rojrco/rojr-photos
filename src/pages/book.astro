@@ -1,0 +1,99 @@
+---
+import { Image } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import site from '../data/site.json';
+import { photo } from '../lib/shoots';
+
+const sessions = site.sessions.map((s) => ({ ...s, img: photo(s.shoot, s.photo) }));
+---
+<Base title="Book a shoot" current="book" description={`Book a photo session with ${site.name} in ${site.location}.`}>
+  <div class="wrap" style="padding-top:clamp(24px,4vw,56px)">
+    <h1 class="page-title wide">Book a shoot</h1>
+    <p class="lede">Pick a session, tell me what you have in mind, and I'll get back to you.</p>
+
+    <div class="sess">
+      {sessions.map((s, i) => (
+        <div class={`sc${i === 0 ? ' on' : ''}`} data-session={s.name}>
+          <Image src={s.img} alt="" widths={[400, 800]} sizes="(max-width: 600px) 100vw, (max-width: 1000px) 50vw, 20vw" />
+          <div class="body">
+            <p class="nm wide">{s.name}</p>
+            <p class="pr">From {s.price}</p>
+            <p class="dt">{s.details}</p>
+            <button type="button" class={`pill${i === 0 ? ' on' : ''}`} aria-pressed={i === 0 ? 'true' : 'false'} data-pick={s.name}>{i === 0 ? 'Selected' : 'Choose'}</button>
+          </div>
+        </div>
+      ))}
+    </div>
+
+    <section class="section book-grid">
+      <div>
+        <h2 class="h2 wide">How it works</h2>
+        <ol class="how">
+          {site.steps.map((s, i) => (
+            <li><span class="num wide">{i + 1}</span><span><b>{s.title.replace(/^\w/, (c) => c.toUpperCase())}.</b> {s.detail}</span></li>
+          ))}
+        </ol>
+      </div>
+      <div class="formbox">
+        <form class="bform" data-form action={`mailto:${site.email}`} method="post" enctype="text/plain">
+          <label class="fld">Name<input name="name" type="text" autocomplete="name" required /></label>
+          <label class="fld">Email<input name="email" type="email" autocomplete="email" required /></label>
+          <label class="fld">Session
+            <select name="session" data-select>
+              {sessions.map((s) => <option value={s.name}>{s.name}</option>)}
+              <option value="Something else">Something else</option>
+            </select>
+          </label>
+          <label class="fld">Preferred date<input name="date" type="date" /></label>
+          <label class="fld full">Tell me about your shoot<textarea name="message" rows="5"></textarea></label>
+          <button type="submit" class="pill on" style="justify-self:start;min-height:52px">Send enquiry</button>
+          <p class="form-note">This opens your email app with your enquiry ready to send to {site.email}.</p>
+        </form>
+      </div>
+    </section>
+
+    <section class="section faq">
+      <h2 class="h2 wide">Questions</h2>
+      {site.faq.map((f) => (
+        <details><summary>{f.q}</summary><p>{f.a}</p></details>
+      ))}
+    </section>
+  </div>
+</Base>
+
+<script>
+  const cards = document.querySelectorAll<HTMLElement>('[data-session]');
+  const select = document.querySelector<HTMLSelectElement>('[data-select]')!;
+  const pick = (name: string) => {
+    cards.forEach((c) => {
+      const on = c.dataset.session === name;
+      c.classList.toggle('on', on);
+      const b = c.querySelector('button')!;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', String(on));
+      b.textContent = on ? 'Selected' : 'Choose';
+    });
+    select.value = name;
+  };
+  document.querySelectorAll<HTMLButtonElement>('[data-pick]').forEach((b) =>
+    b.addEventListener('click', () => { pick(b.dataset.pick!); select.focus({ preventScroll: true }); })
+  );
+  select.addEventListener('change', () => pick(select.value));
+
+  const form = document.querySelector<HTMLFormElement>('[data-form]')!;
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const f = new FormData(form);
+    const to = form.action.replace(/^mailto:/, '');
+    const subject = `Shoot enquiry: ${f.get('session')}`;
+    const body = [
+      `Name: ${f.get('name')}`,
+      `Email: ${f.get('email')}`,
+      `Session: ${f.get('session')}`,
+      `Preferred date: ${f.get('date') || 'Flexible'}`,
+      '',
+      String(f.get('message') || ''),
+    ].join('\n');
+    location.href = `mailto:${to}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  });
+</script>

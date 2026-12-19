@@ -1,0 +1,47 @@
+{
+  "name": "JR Francisco",
+  "tagline": "Crafting authentic and curated moments",
+  "email": "hello@rojr.co",
+  "location": "Winnipeg, Manitoba",
+  "instagram": "https://www.instagram.com/rojr.photos/",
+  "instagramHandle": "@rojr.photos",
+  "linkedin": "http://linkedin.com/in/jr-rolando-f-9b738663",
+
+  "hero": [
+    { "label": "Show portrait work: Brynn", "icon": "person", "shoot": "brynn-swish-models", "photo": "01-1Z4A0243.jpg", "caption": "Brynn · Swish Models", "position": "50% 25%" },
+    { "label": "Show couples work: Spirit Sands", "icon": "heart", "shoot": "spirit-sands", "photo": "16-1Z4A3851.jpg", "caption": "Spirit Sands", "position": "50% 45%" },
+    { "label": "Show outdoor work: Autumn Minis", "icon": "landscape", "shoot": "autumn-minis-2023", "photo": "03-1Z4A5440-2.jpg", "caption": "Autumn Minis 2023", "position": "50% 55%" }
+  ],
+
+  "intro": {
+    "headline": "Portraits, models, couples, families and brands.",
+    "text": "[Two or three sentences in your own voice: how you work, what a shoot with you feels like, and who you love photographing.]"
+  },
+
+  "steps": [
+    { "title": "we chat", "detail": "[What you cover before the shoot.]", "shoot": "kt-films", "photo": "07-1Z4A2533.jpg" },
+    { "title": "we shoot", "detail": "[What the day feels like.]", "shoot": "little-ghost-creative", "photo": "11-IMG_9727.jpg" },
+    { "title": "you get your gallery", "detail": "[How and when photos are delivered.]", "shoot": "the-gudmundsons", "photo": "01-1Z4A3221.jpg" }
+  ],
+
+  "about": {
+    "bio": "[A few sentences about you: how you got into photography, what you love about it, and what people can expect when they shoot with you.]",
+    "since": "[YEAR]",
+    "oneLiner": "[One line that sums up how you shoot.]",
+    "portrait": null
+  },
+
+  "sessions": [
+    { "name": "Portraits", "price": "[PRICE]", "details": "[Length] · [Number] edited photos", "shoot": "brynn-swish-models", "photo": "01-1Z4A0243.jpg" },
+    { "name": "Couples & engagements", "price": "[PRICE]", "details": "[Length] · [Number] edited photos", "shoot": "irene-john", "photo": "23-RJF-30.jpg" },
+    { "name": "Families", "price": "[PRICE]", "details": "[Length] · [Number] edited photos", "shoot": "the-gudmundsons", "photo": "01-1Z4A3221.jpg" },
+    { "name": "Brand & editorial", "price": "[PRICE]", "details": "[Length] · [Number] edited photos", "shoot": "almazan-aesthetics", "photo": "11-1Z4A2798.jpg" },
+    { "name": "Mini sessions", "price": "[PRICE]", "details": "[Length] · [Number] edited photos", "shoot": "autumn-minis-2023", "photo": "03-1Z4A5440-2.jpg" }
+  ],
+
+  "faq": [
+    { "q": "What should we wear?", "a": "[YOUR ANSWER]" },
+    { "q": "Where do you shoot?", "a": "[YOUR ANSWER]" },
+    { "q": "How long until we get our photos?", "a": "[YOUR ANSWER]" }
+  ]
+}

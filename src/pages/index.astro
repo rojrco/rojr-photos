@@ -1,0 +1,122 @@
+---
+import { Image } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import site from '../data/site.json';
+import { getShoots, photo, url } from '../lib/shoots';
+
+const shoots = await getShoots();
+const featured = shoots.filter((s) => s.data.featured).slice(0, 4);
+// The third tile is tall, the fourth is short: give the tall slot the more upright cover.
+if (featured.length === 4) {
+  const tall = (s: (typeof featured)[number]) => s.coverImg.height / s.coverImg.width;
+  if (tall(featured[3]) > tall(featured[2])) [featured[2], featured[3]] = [featured[3], featured[2]];
+}
+const icons: Record<string, string> = {
+  person: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/>',
+  heart: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
+  landscape: '<path d="M3 19l6-8 4 5 3-4 5 7z"/><circle cx="17" cy="6" r="2"/>',
+};
+const hero = site.hero.map((h, i) => ({ ...h, i, img: photo(h.shoot, h.photo) }));
+const steps = site.steps.map((s) => ({ ...s, img: photo(s.shoot, s.photo) }));
+const tileClass = ['b-1', 'b-2', 'b-4', 'b-5'];
+const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+function button(h: (typeof hero)[number]) {
+  return `<button class="ico" type="button" data-show="${h.i}" data-caption="${esc(h.caption)}" aria-label="${esc(h.label)}" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true">${icons[h.icon]}</svg></button>`;
+}
+---
+<Base current="home">
+  <section class="hero" data-hero>
+    <div class="hero-bg" aria-hidden="true">
+      {hero.map((h) => (
+        <Image src={h.img} alt="" widths={[800, 1400, 2000]} sizes="100vw" data-bg={h.i} style={`object-position:${h.position}`} loading="lazy" />
+      ))}
+      <div class="shade"></div>
+    </div>
+    <h1 class="hero-title wide">
+      <span>hey, i'm jr <Fragment set:html={button(hero[0])} /></span>
+      <span><Fragment set:html={button(hero[1])} /> portraits &amp; people,</span>
+      <span class="accent">made in winnipeg <Fragment set:html={button(hero[2])} /></span>
+    </h1>
+    <div class="ico-row"><Fragment set:html={hero.map(button).join('')} /></div>
+    <p class="hero-tag">{site.tagline}</p>
+    <p class="hero-cap" data-cap aria-live="polite"></p>
+  </section>
+
+  <section class="band" id="about">
+    <div class="grid">
+      <p class="big wide">{site.intro.headline}</p>
+      <p class="txt">{site.intro.text}</p>
+    </div>
+  </section>
+
+  <section class="wrap" style="padding-top:clamp(40px,5vw,72px)">
+    <div class="bar">
+      <h2 class="h2 wide" style="margin:0">Fresh from the lab</h2>
+      <a class="pill" href={url('work/')}>All work</a>
+    </div>
+    <div class="bento">
+      {featured.map((s, i) => (
+        <>
+          {i === 2 && (
+            <a class="tile b-cta" href={url('work/')}>
+              <span class="wide">See every shoot</span>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8" /></svg>
+            </a>
+          )}
+          <a class={`tile ${tileClass[i]}`} href={url(`work/${s.slug}/`)}>
+            <Image src={s.coverImg} alt={s.data.title} widths={[480, 900, 1400]} sizes={i === 0 ? '(max-width: 760px) 100vw, 50vw' : '(max-width: 760px) 50vw, 25vw'} />
+            <span class="lbl"><span class="n">{s.data.title.split(' · ')[0]}</span><span class="t">{s.data.tags}</span></span>
+          </a>
+        </>
+      ))}
+    </div>
+
+    <nav class="rows" aria-label="All shoots">
+      {shoots.map((s) => (
+        <a class="row" href={url(`work/${s.slug}/`)}>
+          <span class="n">{s.data.title}</span>
+          <span class="r"><span class="t">{s.data.tags}</span><Image src={s.coverImg} alt="" width={144} height={180} /></span>
+        </a>
+      ))}
+    </nav>
+
+    <section class="section">
+      <h2 class="h2 wide">A shoot in three steps</h2>
+      <div class="steps">
+        {steps.map((s, i) => (
+          <div class="step">
+            <Image src={s.img} alt="" widths={[480, 900]} sizes="(max-width: 760px) 100vw, 33vw" />
+            <div class="c"><p class="num wide">{i + 1}</p><p class="ttl">{s.title}</p></div>
+          </div>
+        ))}
+      </div>
+    </section>
+  </section>
+</Base>
+
+<script>
+  const hero = document.querySelector<HTMLElement>('[data-hero]');
+  if (hero) {
+    const bgs = hero.querySelectorAll<HTMLImageElement>('[data-bg]');
+    const cap = hero.querySelector<HTMLElement>('[data-cap]')!;
+    const buttons = hero.querySelectorAll<HTMLButtonElement>('[data-show]');
+    // Start loading the background photos once the page is idle so hovering feels instant.
+    const warm = () => bgs.forEach((img) => (img.loading = 'eager'));
+    'requestIdleCallback' in window ? requestIdleCallback(warm) : setTimeout(warm, 1500);
+    const set = (i: string | null, caption = '') => {
+      if (i === null) hero.removeAttribute('data-active');
+      else hero.setAttribute('data-active', i);
+      bgs.forEach((img) => (img.style.opacity = img.dataset.bg === i ? '1' : '0'));
+      buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.show === i)));
+      cap.textContent = caption;
+    };
+    buttons.forEach((b) => {
+      const show = () => set(b.dataset.show!, b.dataset.caption);
+      b.addEventListener('mouseenter', show);
+      b.addEventListener('focus', show);
+      b.addEventListener('mouseleave', () => set(null));
+      b.addEventListener('blur', () => set(null));
+      b.addEventListener('click', show);
+    });
+  }
+</script>

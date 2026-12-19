@@ -1,0 +1,17 @@
+---
+title: "Almazan Aesthetics"
+summary: "Brand portraits for Marlenne of Almazan Aesthetics, made for International Women’s Day."
+tags: "brand / portraits"
+categories: ["Brands", "Portraits"]
+order: 1
+cover: "11-1Z4A2798.jpg"
+featured: true
+---
+
+What better way to celebrate International Women’s Day by spotlighting women who are building something of their own.
+
+Marlenne from [@almazan.aesthetics](https://www.instagram.com/almazan.aesthetics/) wanted photos that felt bold, confident, and unapologetically her.
+
+There’s something powerful about women owning their space, leading their brands, and investing in themselves. It was an honour to help capture that energy.
+
+Here’s to supporting women-owned small businesses and the stories behind them.

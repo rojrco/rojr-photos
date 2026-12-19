@@ -1,0 +1,52 @@
+# rojr.co: JR Francisco Photography
+
+This repository is the whole website. There is no CMS: JR manages content by asking Claude, and every change pushed to `main` publishes automatically through GitHub Actions to GitHub Pages (about 2 minutes).
+
+## How the site is built
+
+- Astro static site. `npm run build` to check, `npm run dev` to preview.
+- Design: Prairie palette (bone `#ECE5D8`, ink `#1C1A17`, rust `#A8432A`), Dela Gothic One headings, Archivo body. Fonts are self-hosted in `src/assets/fonts/`. All styles are in `src/styles/global.css`.
+- Pages: `src/pages/` (home, `work/` index, `work/[slug]` shoot template, about, book, 404). Layout, header and footer: `src/layouts/Base.astro`.
+- No third-party services: no analytics, no form service, no image CDN, no Google Fonts. Keep it that way unless JR asks.
+
+## Content: where things live
+
+### Shoots: `src/content/shoots/<slug>/`
+One folder per shoot: an `index.md` plus its photos. The folder name is the URL (`/work/<slug>/`).
+
+`index.md` front matter:
+- `title`: shown everywhere. Use ` · ` to add a client or agency (e.g. `Brynn · Swish Models`); the bento label shows the part before it.
+- `summary`: one sentence, used for search engines and link previews.
+- `tags`: the small line under titles, lowercase, `type / detail`.
+- `categories`: any of `Portraits`, `Models`, `Couples`, `Families`, `Brands`, `Minis`. These drive the filters on Every shoot. To add a new category, add it to the enum in `src/content.config.ts` and the list in `src/pages/work/index.astro`.
+- `order`: position in lists, lowest first. Renumber the others when inserting.
+- `cover`: filename of the cover photo in the folder. It opens the shoot page, so a landscape photo works best there.
+- `featured`: `true` puts the shoot in the homepage bento ("Fresh from the lab"). Exactly 4 should be featured; the first 4 by `order` are used.
+- `hidden`: `true` removes the shoot from the site without deleting it.
+- Optional: `session`, `season`, `location` (shown in the details list).
+- Body: the story, in Markdown, in JR's words. Never invent details about clients or shoots; ask JR.
+
+Photos show in filename order, so they're numbered `01-`, `02-`, ... Store web versions only: max 2000 px long edge, JPEG ~84 quality. The build makes responsive WebP sizes.
+
+### Adding a shoot
+1. Get the photos (from a folder JR shares, attachments, or a link he gives).
+2. `npm run add-photos -- <slug> <folder> --title "Title"` resizes and numbers them, and writes a starter `index.md`.
+3. Fill in `index.md` with JR's details. Ask for anything missing rather than guessing (categories, story, client name).
+4. Pick the cover with JR, or suggest a strong landscape shot and say which.
+5. Update `order` (new work usually goes first) and `featured` if it should be on the homepage.
+6. `npm run build` to check, then commit and push to `main`.
+
+### Everything else: `src/data/site.json`
+Contact details, tagline, homepage intro, hero icons (shoot and photo for each), the three steps, About (bio, start year, one-liner, portrait), session cards (name, price, details, photo), and FAQ. Photos here are referenced by shoot slug and filename, and the build fails if one is missing, which is good. Replace `[BRACKETED]` placeholders only with JR's own words.
+
+For an About portrait, add the photo to a shoot folder (or a hidden shoot such as `about-jr` with `hidden: true`) and set `"portrait": { "shoot": "<slug>", "photo": "<file>" }`.
+
+## Publishing
+
+- Pushing to `main` builds and deploys (`.github/workflows/deploy.yml`). Check the Actions tab if a deploy fails.
+- Until rojr.co points here, the site lives at https://rojrco.github.io/rojr-photos/ with base path `/rojr-photos`. Always build links with `url()` from `src/lib/shoots.ts`, never hard-coded `/` paths.
+- Moving to rojr.co: add `public/CNAME` containing `www.rojr.co`, set repository variables `SITE_URL=https://www.rojr.co` and `BASE_PATH=/`, set the custom domain in Settings › Pages, and point DNS (CNAME `www` → `rojrco.github.io`, apex A records to GitHub Pages' IPs). JR makes the DNS change at his registrar.
+
+## Limits to watch
+- GitHub Pages sites should stay under about 1 GB. At web size that's roughly 2,000+ photos; mention it to JR if the repo grows past ~600 MB.
+- The enquiry form opens JR's visitors' email app with a pre-filled message to hello@rojr.co (no form service). If JR wants submissions without email apps, that needs a third-party or serverless form handler; discuss first.

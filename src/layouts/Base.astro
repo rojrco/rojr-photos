@@ -1,0 +1,63 @@
+---
+import '../styles/global.css';
+import Logo from '../components/Logo.astro';
+import site from '../data/site.json';
+import { url } from '../lib/shoots';
+
+interface Props {
+  title?: string;
+  description?: string;
+  current?: 'home' | 'work' | 'about' | 'book';
+  image?: string;
+}
+const { title, description = `${site.tagline}. Photography by ${site.name} in ${site.location}.`, current, image } = Astro.props;
+const fullTitle = title ? `${title} · ${site.name} Photography` : `${site.name} Photography · ${site.location}`;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+const nav = [
+  { key: 'work', label: 'Work', href: url('work/') },
+  { key: 'about', label: 'About', href: url('about/') },
+];
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" href={url('favicon.svg')} type="image/svg+xml" />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    {image && <meta property="og:image" content={new URL(image, Astro.site)} />}
+    <meta name="theme-color" content="#ECE5D8" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="site-header">
+      <a class="logo" href={url('')} aria-label={`${site.name}, home`}><Logo /></a>
+      <nav class="site-nav" aria-label="Main">
+        {nav.map((n) => (
+          <a class="pill" href={n.href} aria-current={current === n.key ? 'page' : undefined}>{n.label}</a>
+        ))}
+        <a class="pill on" href={url('book/')} aria-current={current === 'book' ? 'page' : undefined}>Book<span class="lgw">&nbsp;a shoot</span></a>
+      </nav>
+    </header>
+    <main id="main">
+      <slot />
+    </main>
+    <footer class="site-footer">
+      <p class="cta wide">Let's make something</p>
+      <div class="links">
+        <a class="pill" href={`mailto:${site.email}`} style="text-transform:none">{site.email}</a>
+        <a class="pill" href={site.instagram}>Instagram</a>
+      </div>
+      <p class="mark wide" aria-hidden="true">jr francisco</p>
+      <div class="base">
+        <span>{site.location}</span>
+        <span><a href={site.instagram}>Instagram</a><a href={site.linkedin}>LinkedIn</a></span>
+      </div>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,106 @@
+---
+import { Image, getImage } from 'astro:assets';
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import { getShoots, url, type Shoot } from '../../lib/shoots';
+
+export async function getStaticPaths() {
+  const shoots = await getShoots();
+  return shoots.map((shoot, i) => ({
+    params: { slug: shoot.slug },
+    props: { shoot, next: shoots[(i + 1) % shoots.length] },
+  }));
+}
+
+const { shoot, next } = Astro.props as { shoot: Shoot; next: Shoot };
+const { Content } = await render(shoot);
+const d = shoot.data;
+const gallery = shoot.photos.filter((p) => p.name !== d.cover);
+// Full-size versions for the lightbox (resized at build time).
+const large = await Promise.all(
+  shoot.photos.map(async (p) => ({ name: p.name, src: (await getImage({ src: p.img, width: Math.min(2000, p.img.width), format: 'webp' })).src }))
+);
+const largeOf = (name: string) => large.find((l) => l.name === name)!.src;
+const og = (await getImage({ src: shoot.coverImg, width: 1200, format: 'jpg' })).src;
+const meta = [
+  ['Session', d.session ?? d.tags.split(' / ')[0].replace(/^\w/, (c) => c.toUpperCase())],
+  ['Season', d.season],
+  ['Location', d.location],
+  ['Photos', `${shoot.photos.length} in gallery`],
+].filter(([, v]) => v);
+const all = [shoot.photos.find((p) => p.name === d.cover)!, ...gallery];
+---
+<Base title={d.title} description={d.summary} current="work" image={og}>
+  <div class="wrap">
+    <a class="back" href={url('work/')}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>All work</a>
+    <div class="shoot-head">
+      <div>
+        <h1 class="page-title wide">{d.title}</h1>
+        <div class="story"><Content /></div>
+      </div>
+      <dl class="meta">
+        {meta.map(([k, v]) => (<><dt>{k}</dt><dd>{v}</dd></>))}
+      </dl>
+    </div>
+
+    <a href={largeOf(d.cover)} data-lb="0" aria-label={`Open photo 1 of ${all.length}`}>
+      <Image class="opener" src={shoot.coverImg} alt={`${d.title}, cover photo`} widths={[800, 1400, 2000]} sizes="100vw" loading="eager" fetchpriority="high" />
+    </a>
+    <div class="gallery">
+      {gallery.map((p, i) => {
+        const r = p.img.width / p.img.height;
+        return (
+          <a href={largeOf(p.name)} data-lb={i + 1} style={`flex-grow:${(r * 100).toFixed(2)};flex-basis:${(r * 320).toFixed(0)}px`} aria-label={`Open photo ${i + 2} of ${all.length}`}>
+            <i style={`padding-bottom:${(100 / r).toFixed(3)}%`}></i>
+            <Image src={p.img} alt={`${d.title}, photo ${i + 2}`} widths={[480, 800, 1200]} sizes="(max-width: 600px) 100vw, 50vw" />
+          </a>
+        );
+      })}
+    </div>
+
+    <a class="next" href={url(`work/${next.slug}/`)}>
+      <span><span class="k">Next shoot</span><span class="n wide">{next.data.title}</span></span>
+      <Image src={next.coverImg} alt="" width={240} height={300} />
+    </a>
+    <div class="center"><a class="pill on" href={url('book/')}>Book a shoot like this</a></div>
+  </div>
+
+  <dialog class="lightbox" data-lightbox aria-label="Photo viewer">
+    <figure><img alt="" data-lb-img /></figure>
+    <button class="x" type="button" data-lb-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
+    <button class="prev" type="button" data-lb-prev aria-label="Previous photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg></button>
+    <button class="nxt" type="button" data-lb-next aria-label="Next photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg></button>
+    <p class="count" data-lb-count></p>
+  </dialog>
+</Base>
+
+<script>
+  const links = [...document.querySelectorAll<HTMLAnchorElement>('[data-lb]')];
+  const dlg = document.querySelector<HTMLDialogElement>('[data-lightbox]');
+  if (dlg && links.length) {
+    const img = dlg.querySelector<HTMLImageElement>('[data-lb-img]')!;
+    const count = dlg.querySelector('[data-lb-count]')!;
+    let i = 0;
+    const show = (n: number) => {
+      i = (n + links.length) % links.length;
+      img.src = links[i].href;
+      img.alt = links[i].querySelector('img')?.alt ?? '';
+      count.textContent = `${i + 1} / ${links.length}`;
+    };
+    links.forEach((a, n) => a.addEventListener('click', (e) => { e.preventDefault(); show(n); dlg.showModal(); }));
+    dlg.querySelector('[data-lb-close]')!.addEventListener('click', () => dlg.close());
+    dlg.querySelector('[data-lb-prev]')!.addEventListener('click', () => show(i - 1));
+    dlg.querySelector('[data-lb-next]')!.addEventListener('click', () => show(i + 1));
+    dlg.addEventListener('click', (e) => { if (e.target === dlg || (e.target as HTMLElement).tagName === 'FIGURE') dlg.close(); });
+    dlg.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft') show(i - 1);
+      if (e.key === 'ArrowRight') show(i + 1);
+    });
+    let x0 = 0;
+    dlg.addEventListener('touchstart', (e) => (x0 = e.touches[0].clientX), { passive: true });
+    dlg.addEventListener('touchend', (e) => {
+      const dx = e.changedTouches[0].clientX - x0;
+      if (Math.abs(dx) > 50) show(i + (dx < 0 ? 1 : -1));
+    });
+  }
+</script>

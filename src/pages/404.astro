@@ -1,0 +1,14 @@
+---
+import Base from '../layouts/Base.astro';
+import { url } from '../lib/shoots';
+---
+<Base title="Page not found">
+  <div class="wrap" style="padding-top:clamp(24px,4vw,56px)">
+    <h1 class="page-title wide">Out of focus</h1>
+    <p class="lede">That page doesn't exist, or it moved.</p>
+    <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:32px">
+      <a class="pill on" href={url('')}>Home</a>
+      <a class="pill" href={url('work/')}>Every shoot</a>
+    </div>
+  </div>
+</Base>

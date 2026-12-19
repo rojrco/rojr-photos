@@ -1,0 +1,24 @@
+{
+  "name": "rojr-photos",
+  "version": "1.0.0",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "add-photos": "node scripts/add-photos.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/rojrco/rojr-photos.git"
+  },
+  "bugs": {
+    "url": "https://github.com/rojrco/rojr-photos/issues"
+  },
+  "homepage": "https://github.com/rojrco/rojr-photos#readme",
+  "dependencies": {
+    "astro": "^7.5.2",
+    "sharp": "^0.35.6"
+  },
+  "type": "module",
+  "private": true
+}

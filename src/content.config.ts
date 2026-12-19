@@ -1,0 +1,24 @@
+import { defineCollection } from 'astro:content';
+import { glob } from 'astro/loaders';
+import { z } from 'astro/zod';
+
+// One folder per shoot in src/content/shoots/<slug>/ holding index.md and its photos.
+// Photos show in filename order, so number them (01-, 02-, ...).
+const shoots = defineCollection({
+  loader: glob({ pattern: '*/index.md', base: './src/content/shoots' }),
+  schema: z.object({
+    title: z.string(),
+    summary: z.string(),
+    tags: z.string(),
+    categories: z.array(z.enum(['Portraits', 'Models', 'Couples', 'Families', 'Brands', 'Minis'])),
+    order: z.number(),
+    cover: z.string(),
+    featured: z.boolean().default(false),
+    hidden: z.boolean().default(false),
+    session: z.string().optional(),
+    season: z.string().optional(),
+    location: z.string().optional(),
+  }),
+});
+
+export const collections = { shoots };
