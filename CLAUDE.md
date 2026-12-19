@@ -39,7 +39,7 @@ Photos show in filename order, so they're numbered `01-`, `02-`, ... Store web v
 6. `npm run build` to check, then commit and push to `main`.
 
 ### Everything else: `src/data/site.json`
-Contact details, tagline, homepage intro, hero icons (shoot and photo for each), the three steps, About (bio, start year, one-liner, portrait), session cards (name, price, details, photo), booking terms (deposit, travel), the mini sessions waitlist card (`minis`; set it to `null` to hide, or replace it with a real session card when minis run), and FAQ.
+Contact details, tagline, homepage intro, hero icons (shoot and photo for each), the three steps, About (bio, bio2 second paragraph, start year, one-liner, portrait; the photo box is hidden until a portrait is set), session cards (name, price, details, photo), booking terms (deposit, travel), the mini sessions waitlist card (`minis`; set it to `null` to hide, or replace it with a real session card when minis run), and FAQ.
 
 Current pricing (JR's): $200 for 1 hour with at least 20 edited photos, +$50 per extra 30 minutes (+10 photos). 25% deposit, balance on shoot day. Gallery in 2–4 weeks. Travel inside the Perimeter included; outside is quoted (no set rate yet). No minis running; the minis card collects emails by opening a pre-filled email to JR. Photos here are referenced by shoot slug and filename, and the build fails if one is missing, which is good. Replace `[BRACKETED]` placeholders only with JR's own words.
 

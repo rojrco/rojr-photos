@@ -34,7 +34,7 @@
   ],
   "intro": {
     "headline": "Portraits, models, couples, families and brands.",
-    "text": "[Two or three sentences in your own voice: how you work, what a shoot with you feels like, and who you love photographing.]"
+    "text": "i like having a vision, but i’m equally open to where a shoot takes us. some of my favourite images come from the moments in between, and every session should feel collaborative, comfortable and a little different."
   },
   "steps": [
     {
@@ -57,9 +57,10 @@
     }
   ],
   "about": {
-    "bio": "[A few sentences about you: how you got into photography, what you love about it, and what people can expect when they shoot with you.]",
-    "since": "[YEAR]",
-    "oneLiner": "[One line that sums up how you shoot.]",
+    "bio": "i spend my days designing experiences and my free time capturing them. i’m a winnipeg-based designer and photographer with a love for visual storytelling, thoughtful composition and creative collaboration.",
+    "bio2": "my background in design shapes the way i see: the details, the balance between structure and spontaneity, the little things that make an image feel special. photography is how i step away from the screen, connect with people, experiment, and make something that feels personal and intentional.",
+    "since": "2011",
+    "oneLiner": "thoughtful by design. creative by nature.",
     "portrait": null
   },
   "sessions": [

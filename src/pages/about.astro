@@ -21,15 +21,18 @@ const portraitImg = portrait ? photo(portrait.shoot, portrait.photo) : null;
       <div>
         <h1 class="wide" data-reveal>hi, i'm jr.</h1>
         <p class="lede" data-reveal style="--i:1">{site.about.bio}</p>
-        <dl class="facts" data-reveal style="--i:2">
+        {site.about.bio2 && <p class="lede-more" data-reveal style="--i:2">{site.about.bio2}</p>}
+        <dl class="facts" data-reveal style="--i:3">
           <dt>Based in</dt><dd>{site.location}</dd>
           <dt>Shooting since</dt><dd>{site.about.since}</dd>
           <dt>Instagram</dt><dd><a href={site.instagram}>{site.instagramHandle}</a></dd>
         </dl>
       </div>
-      <div class="portrait" data-wipe>
-        {portraitImg ? <Image src={portraitImg} alt={`Portrait of ${site.name}`} widths={[500, 900]} sizes="(max-width: 900px) 100vw, 40vw" /> : <span>Photo of you</span>}
-      </div>
+      {portraitImg && (
+        <div class="portrait" data-wipe>
+          <Image src={portraitImg} alt={`Portrait of ${site.name}`} widths={[500, 900]} sizes="(max-width: 900px) 100vw, 40vw" />
+        </div>
+      )}
     </section>
 
     <section class="section">
