@@ -16,6 +16,10 @@ const CONFIG = {
   sheetName: 'rojr clients',
   minFillMs: 3000,        // forms filled faster than this are treated as bots
   repeatWindowSec: 60,    // one submission per email address per minute
+  // Gmail files mail you send to yourself under Sent only. Alerts from the
+  // script come from hello@rojr.co to hello@rojr.co, so after sending we move
+  // them into the Inbox, unread.
+  alertToInbox: true,
 };
 
 const TABS = {
@@ -116,10 +120,11 @@ function handleEnquiry_(email, p) {
     to: CONFIG.ownerEmail,
     replyTo: enquiry.email,
     name: 'rojr enquiries',
-    subject: 'New enquiry: ' + (enquiry.name || enquiry.email) + ', ' + enquiry.session,
+    subject: 'New enquiry: ' + (enquiry.name || enquiry.email) + ', ' + enquiry.session + ' (' + enquiry.id + ')',
     htmlBody: ownerEnquiryEmail_(enquiry, sheet_('Clients').getParent().getUrl()),
     body: ownerEnquiryText_(enquiry),
   });
+  alertToInbox_(enquiry.id);
 
   // To the client: the branded "enquiry received" email.
   const s = settings_();
@@ -142,6 +147,7 @@ function handleWaitlist_(email, p) {
     subject: 'Mini sessions waitlist: ' + email,
     body: email + ' joined the mini sessions waitlist.',
   });
+  alertToInbox_('Mini sessions waitlist: ' + email);
   MailApp.sendEmail({
     to: email,
     replyTo: CONFIG.ownerEmail,
@@ -153,6 +159,24 @@ function handleWaitlist_(email, p) {
 }
 
 /* ---------- helpers ---------- */
+
+/** Finds the alert just sent to yourself and puts it in the Inbox, unread. */
+function alertToInbox_(marker) {
+  if (!CONFIG.alertToInbox) return;
+  try {
+    for (let i = 0; i < 5; i++) {
+      Utilities.sleep(1500);
+      const threads = GmailApp.search('in:sent newer_than:1d "' + marker.replace(/"/g, '') + '"', 0, 1);
+      if (threads.length) {
+        threads[0].moveToInbox();
+        threads[0].markUnread();
+        return;
+      }
+    }
+  } catch (err) {
+    console.error('alertToInbox_', err);   // never block the enquiry over this
+  }
+}
 
 function sheet_(name) {
   const id = PropertiesService.getScriptProperties().getProperty('SHEET_ID');
