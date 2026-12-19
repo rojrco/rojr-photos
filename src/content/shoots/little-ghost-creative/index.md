@@ -3,7 +3,7 @@ title: "Little Ghost Creative"
 summary: "Launch brand photos for Robyn’s creative studio."
 tags: "brand / collaboration"
 categories: ["Brands"]
-order: 4
+order: 5
 cover: "11-IMG_9727.jpg"
 photos:
   - "01-IMG_8958.jpg"
