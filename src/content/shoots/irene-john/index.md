@@ -3,7 +3,7 @@ title: "Irene & John"
 summary: "A fall engagement shoot."
 tags: "couples / engagement"
 categories: ["Couples"]
-order: 9
+order: 10
 cover: "02-RJF-9.jpg"
 photos:
   - "01-RJF-8.jpg"

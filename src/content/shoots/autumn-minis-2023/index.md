@@ -3,7 +3,7 @@ title: "Autumn Minis 2023"
 summary: "Autumn picnic mini sessions in Assiniboine Forest."
 tags: "mini sessions / families"
 categories: ["Minis", "Families"]
-order: 10
+order: 11
 cover: "03-1Z4A5440-2.jpg"
 photos:
   - "02-1Z4A5439.jpg"

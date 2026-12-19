@@ -3,7 +3,7 @@ title: "Spirit Sands"
 summary: "A styled couples shoot with KT Films in Spruce Woods Provincial Park."
 tags: "styled shoot / couples"
 categories: ["Couples"]
-order: 6
+order: 7
 cover: "16-1Z4A3851.jpg"
 photos:
   - "01-1Z4A3580.jpg"
