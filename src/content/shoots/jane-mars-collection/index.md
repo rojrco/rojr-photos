@@ -3,7 +3,7 @@ title: "Jane Mars Collection"
 summary: "Brand photos of mother-daughter duo Juliet and Angelina for Jane Mars Collection, their line of handmade jewellery, totes and purses."
 tags: "brand / handmade jewellery & bags"
 categories: ["Brands"]
-order: 2
+order: 1
 cover: "46-1Z4A5759.jpg"
 photos:
   - "05-1Z4A5649.jpg"
