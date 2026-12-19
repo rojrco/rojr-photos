@@ -16,7 +16,7 @@ photos:
   - "08-IMG_9607.jpg"
   - "09-IMG_9660.jpg"
   - "11-IMG_9727.jpg"
-featured: false
+featured: true
 ---
 
 Brand photos I took of Robyn for the launch of her creative studio, Little Ghost Creative.

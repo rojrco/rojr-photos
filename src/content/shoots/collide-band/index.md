@@ -16,7 +16,7 @@ photos:
   - "42-1Z4A3716.jpg"
   - "49-1Z4A3733.jpg"
   - "53-1Z4A3752.jpg"
-featured: true
+featured: false
 ---
 
 Portraits for the in-house band for Collide Conference, a young adult conference in Winnipeg, MB.
