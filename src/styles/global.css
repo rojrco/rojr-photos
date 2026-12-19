@@ -225,6 +225,13 @@ main { display: block; }
 .fld textarea { resize: vertical; }
 .fld input:focus, .fld select:focus, .fld textarea:focus { outline: 3px solid var(--accent); outline-offset: 2px; }
 .form-note { grid-column: span 2; margin: 0; font-size: 14px; color: var(--muted); }
+.fld .opt { font-weight: 400; color: var(--muted); font-size: 13px; }
+[hidden] { display: none !important; }
+.hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+.sent { display: flex; flex-direction: column; justify-content: center; gap: 16px; height: 100%; }
+.sent .h2 { margin: 0; text-transform: lowercase; font-size: clamp(36px, 5vw, 64px); line-height: 1; }
+.sent p { margin: 0; font-size: 17px; line-height: 1.6; }
+.sent:focus { outline: none; }
 .faq { max-width: 900px; }
 .faq details { border-top: 2px solid var(--fg); padding: 22px 0; }
 .faq details:last-child { border-bottom: 2px solid var(--fg); }
