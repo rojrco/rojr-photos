@@ -64,7 +64,7 @@ function clientInquiryEmail_(q, s, vars) {
     '<td style="padding:0 0 12px;font-size:15px;line-height:1.5;">' + esc_(t) + '</td></tr>').join('');
   const inner =
     p_(esc_(fill_(s['Reply intro'], vars))) +
-    summary_('What you sent', [['Session', q.session], ['Preferred date', prettyDate_(q.date) || 'Flexible'], ['Thinking', q.location]]) +
+    summary_('What you sent', [['Session', q.session], ['Preferred date', prettyDate_(q.date) || 'Flexible'], ['Thinking', q.location], ['Inquiry ID', q.id]]) +
     '<p style="margin:0 0 12px;font-size:15px;font-weight:700;">How it works</p>' +
     '<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 16px;' + BODY + '">' + steps + '</table>' +
     button_('See recent work', CONFIG.site + '/work/') +
@@ -79,7 +79,8 @@ function clientInquiryText_(q, s, vars) {
     'What you sent',
     'Session: ' + q.session,
     'Preferred date: ' + (prettyDate_(q.date) || 'Flexible'),
-    q.location ? 'Thinking: ' + q.location : '', '',
+    q.location ? 'Thinking: ' + q.location : '',
+    'Inquiry ID: ' + q.id, '',
     'How it works',
     '1. We chat and plan the shoot together, with a shared Pinterest board for ideas.',
     '2. A 25% deposit holds your date. The rest is due on shoot day.',
@@ -105,8 +106,8 @@ function ownerInquiryEmail_(q, sheetUrl) {
   const inner =
     summary_(q.name || q.email, [['Email', q.email], ['Session', q.session], ['Preferred date', prettyDate_(q.date) || 'Flexible'], ['Thinking', q.location], ['ID', q.id]]) +
     msg +
-    button_('Reply to ' + firstName_(q.name), 'mailto:' + encodeURIComponent(q.email)) +
-    '<p style="margin:0;font-size:14px;color:' + C.muted + ';">Saved in <a href="' + sheetUrl + '" style="color:' + C.rust + ';">rojr clients</a> as New. Replying to this email goes to the client.</p>';
+    button_('Reply to ' + firstName_(q.name), 'mailto:' + q.email + '?subject=' + encodeURIComponent('Re: ' + clientSubject_(q.id)) + '&body=' + encodeURIComponent('Hi ' + firstName_(q.name) + ',\n\n')) +
+    '<p style="margin:0;font-size:14px;color:' + C.muted + ';">Saved in <a href="' + sheetUrl + '" style="color:' + C.rust + ';">rojr clients</a> as New. Use the button so your reply joins the client\'s confirmation thread with ' + esc_(q.id) + ' in the subject.</p>';
   return frame_('New inquiry', 'new inquiry.', inner);
 }
 
@@ -116,6 +117,6 @@ function ownerInquiryText_(q) {
     'Name: ' + q.name, 'Email: ' + q.email, 'Session: ' + q.session,
     'Preferred date: ' + (q.date || 'Flexible'), 'Thinking: ' + (q.location || '-'), '',
     q.message || '(no message)', '',
-    'Reply to this email to answer the client.',
+    'Reply subject to use: Re: ' + clientSubject_(q.id),
   ].join('\n');
 }

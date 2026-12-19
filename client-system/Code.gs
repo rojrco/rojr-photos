@@ -133,7 +133,7 @@ function handleInquiry_(email, p) {
     to: inquiry.email,
     replyTo: CONFIG.ownerEmail,
     name: CONFIG.senderName,
-    subject: 'Thanks for reaching out',
+    subject: clientSubject_(inquiry.id),
     htmlBody: clientInquiryEmail_(inquiry, s, vars),
     body: clientInquiryText_(inquiry, s, vars),
   });
@@ -198,6 +198,11 @@ function fill_(text, vars) {
 
 function clean_(v, max) {
   return String(v == null ? '' : v).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').trim().slice(0, max);
+}
+
+/** Subject of the client's confirmation; JR's reply button reuses it so the thread stays together. */
+function clientSubject_(id) {
+  return 'Your inquiry with ' + CONFIG.senderName + ' · ' + id;
 }
 
 /** Stops typed text that starts with =, +, - or @ from running as a spreadsheet formula. */
