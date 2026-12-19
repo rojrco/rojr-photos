@@ -22,6 +22,7 @@ One folder per shoot: an `index.md` plus its photos. The folder name is the URL 
 - `categories`: any of `Portraits`, `Models`, `Couples`, `Families`, `Brands`, `Minis`. These drive the filters on Every shoot. To add a new category, add it to the enum in `src/content.config.ts` and the list in `src/pages/work/index.astro`.
 - `order`: position in lists, lowest first. Renumber the others when inserting.
 - `cover`: filename of the cover photo in the folder. It opens the shoot page, so a landscape photo works best there.
+- `photos`: optional list of filenames to show. **Every gallery shows at most 10 photos, cover included** (`MAX_PHOTOS` in `src/lib/shoots.ts`, JR's rule). Without `photos`, it's the cover plus the next ones in filename order. Extra files in the folder are kept but not shown or published.
 - `featured`: `true` puts the shoot in the homepage bento ("Fresh from the lab"). Exactly 4 should be featured; the first 4 by `order` are used.
 - `hidden`: `true` removes the shoot from the site without deleting it.
 - Optional: `session`, `season`, `location` (shown in the details list).

@@ -13,6 +13,9 @@ const shoots = defineCollection({
     categories: z.array(z.enum(['Portraits', 'Models', 'Couples', 'Families', 'Brands', 'Minis'])),
     order: z.number(),
     cover: z.string(),
+    // Optional: filenames of the photos to show (up to 10, cover included). Without it,
+    // the cover plus the next photos in filename order are shown.
+    photos: z.array(z.string()).max(10).optional(),
     featured: z.boolean().default(false),
     hidden: z.boolean().default(false),
     session: z.string().optional(),

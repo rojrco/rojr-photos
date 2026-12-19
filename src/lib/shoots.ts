@@ -7,9 +7,13 @@ const files = import.meta.glob<{ default: ImageMetadata }>(
   { eager: true }
 );
 
+// Every gallery shows at most this many photos, cover included.
+export const MAX_PHOTOS = 10;
+
 export type Shoot = CollectionEntry<'shoots'> & {
   slug: string;
   photos: { name: string; img: ImageMetadata }[];
+  allPhotos: { name: string; img: ImageMetadata }[];
   coverImg: ImageMetadata;
 };
 
@@ -34,8 +38,19 @@ export async function getShoots(): Promise<Shoot[]> {
   return entries
     .map((e) => {
       const slug = slugOf(e);
-      const photos = photosFor(slug);
-      return { ...e, slug, photos, coverImg: photo(slug, e.data.cover) };
+      const allPhotos = photosFor(slug);
+      let chosen: typeof allPhotos;
+      if (e.data.photos?.length) {
+        const names = new Set([e.data.cover, ...e.data.photos]);
+        chosen = allPhotos.filter((p) => names.has(p.name));
+        const missing = [...names].filter((n) => !allPhotos.some((p) => p.name === n));
+        if (missing.length) throw new Error(`Shoot "${slug}" lists photos that aren't in its folder: ${missing.join(', ')}`);
+      } else {
+        chosen = [allPhotos.find((p) => p.name === e.data.cover)!, ...allPhotos.filter((p) => p.name !== e.data.cover)];
+      }
+      const keep = new Set(chosen.slice(0, MAX_PHOTOS).map((p) => p.name));
+      const photos = allPhotos.filter((p) => keep.has(p.name));
+      return { ...e, slug, photos, allPhotos, coverImg: photo(slug, e.data.cover) };
     })
     .sort((a, b) => a.data.order - b.data.order);
 }
