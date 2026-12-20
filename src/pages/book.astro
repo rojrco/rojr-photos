@@ -18,7 +18,7 @@ const minis = site.minis ? { ...site.minis, img: photo(site.minis.shoot, site.mi
           <Image src={s.img} alt="" widths={[400, 800]} sizes="(max-width: 600px) 100vw, (max-width: 1000px) 50vw, 20vw" />
           <div class="body">
             <p class="nm wide">{s.name}</p>
-            <p class="pr">From {s.price}</p>
+            <p class="pr">{s.price ? `From ${s.price}` : s.priceNote}</p>
             <p class="dt">{s.details}</p>
             <button type="button" class={`pill${i === 0 ? ' on' : ''}`} aria-pressed={i === 0 ? 'true' : 'false'} data-pick={s.name}>{i === 0 ? 'Selected' : 'Choose'}</button>
           </div>

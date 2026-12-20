@@ -52,6 +52,8 @@ const DATE_FIELDS = ['received', 'shootDate', 'depositPaid', 'balancePaid', 'gal
 const DEFAULT_SETTINGS = [
   ['Base price', '200'],
   ['Extra 30 min', '50'],
+  ['Brand base price', '500'],
+  ['Brand extra 30 min', '50'],
   ['Deposit %', '25'],
   ['Gallery weeks', '4'],
   ['Gallery months', '3'],
@@ -110,8 +112,9 @@ function saveClient(id, patch) {
   return withRow_(id, (row) => {
     const s = settings_();
     EDITABLE.forEach((k) => { if (patch && k in patch) row[k] = patch[k]; });
-    const priced = ['hours', 'travel', 'discountAmount'].some((k) => patch && k in patch);
-    if (priced && !('total' in patch)) row.total = price_(row.hours, s) === '' ? '' : price_(row.hours, s) + (Number(row.travel) || 0) - (Number(row.discountAmount) || 0);
+    const priced = ['hours', 'travel', 'discountAmount', 'session'].some((k) => patch && k in patch);
+    const p = price_(row.hours, s, row.session);
+    if (priced && !('total' in patch)) row.total = p === '' ? '' : p + (Number(row.travel) || 0) - (Number(row.discountAmount) || 0);
     if (priced || (patch && 'total' in patch)) {
       row.deposit = row.total === '' ? '' : round2_(Number(row.total) * Number(s['Deposit %']) / 100);
     }
@@ -296,11 +299,22 @@ function settings_() {
 /* ---------- helpers ---------- */
 
 /** $200 for the first hour, then $50 per extra 30 minutes (from Settings). */
-function price_(hours, s) {
+/** Brand & editorial shoots have their own rates (creative brief and planning included). */
+function rates_(s, session) {
+  const brand = /brand/i.test(String(session || ''));
+  return {
+    brand: brand,
+    base: Number(brand ? s['Brand base price'] || 500 : s['Base price']),
+    extra: Number(brand ? s['Brand extra 30 min'] || s['Extra 30 min'] : s['Extra 30 min']),
+  };
+}
+
+function price_(hours, s, session) {
   const h = Number(hours);
   if (!h || h <= 0) return '';
   const extra = Math.max(0, Math.ceil((h - 1) * 2 - 1e-9));
-  return Number(s['Base price']) + extra * Number(s['Extra 30 min']);
+  const r = rates_(s, session);
+  return r.base + extra * r.extra;
 }
 
 function round2_(n) { return Math.round(n * 100) / 100; }

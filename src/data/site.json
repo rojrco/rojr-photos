@@ -88,10 +88,11 @@
     },
     {
       "name": "Brand & editorial",
-      "price": "$200",
-      "details": "1 hour · at least 20 edited photos · +$50 per extra 30 min (+10 photos)",
+      "price": null,
+      "details": "Creative brief, planning and a shoot built around your brand · quoted after a quick chat",
       "shoot": "almazan-aesthetics",
-      "photo": "11-1Z4A2798.jpg"
+      "photo": "11-1Z4A2798.jpg",
+      "priceNote": "Custom quote"
     }
   ],
   "faq": [

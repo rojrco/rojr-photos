@@ -151,13 +151,14 @@ function contractData_(c, id, s) {
   const commercial = c.licence ? c.licence === 'Commercial' : (/brand/i.test(c.session) || !!c.business);
   const hours = Number(c.hours);
   const extraSteps = Math.max(0, Math.ceil((hours - 1) * 2 - 1e-9));
-  const base = Number(s['Base price']);
-  const extraAmt = extraSteps * Number(s['Extra 30 min']);
+  const r = rates_(s, c.session);
+  const base = r.base;
+  const extraAmt = extraSteps * r.extra;
   const travel = Number(c.travel) || 0;
   const discount = Number(c.discountAmount) || 0;
   const total = Number(c.total);
   const deposit = Number(c.deposit) || round2_(total * Number(s['Deposit %']) / 100);
-  const lines = [['First hour, at least 20 edited photos', base]];
+  const lines = [[r.brand ? 'Brand shoot: creative brief, planning and the first hour, at least 20 edited photos' : 'First hour, at least 20 edited photos', base]];
   if (extraSteps) lines.push([extraLabel_(extraSteps) + ' of extra time, +' + extraSteps * 10 + ' edited photos', extraAmt]);
   if (travel) lines.push(['Travel outside Winnipeg’s Perimeter', travel]);
   if (discount) lines.push([c.discountName || 'Discount', -discount]);

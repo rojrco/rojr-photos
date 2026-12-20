@@ -224,7 +224,12 @@ function addDays(s, n) { const d = pd(s); d.setDate(d.getDate() + n); return iso
 function fd(s, wd) { const d = pd(s); if (!d) return s || ''; return (wd ? DAY[d.getDay()] + ', ' : '') + MON[d.getMonth()] + ' ' + d.getDate() + (d.getFullYear() !== pd(S.today).getFullYear() ? ', ' + d.getFullYear() : ''); }
 function ft(t) { const m = /^(\d{1,2}):(\d{2})/.exec(t || ''); if (!m) return t || ''; let hr = +m[1]; const ap = hr >= 12 ? 'pm' : 'am'; hr = hr % 12 || 12; return hr + (m[2] === '00' ? '' : ':' + m[2]) + ' ' + ap; }
 function money(n) { const v = Number(n) || 0; return '$' + v.toLocaleString('en-CA', { minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2 }); }
-function price(hours) { const h = Number(hours); if (!h) return ''; return Number(S.settings['Base price']) + Math.max(0, Math.ceil((h - 1) * 2 - 1e-9)) * Number(S.settings['Extra 30 min']); }
+function rates(session) {
+  const brand = /brand/i.test(session || ''), st = S.settings;
+  return { brand, base: Number(brand ? st['Brand base price'] || 500 : st['Base price']), extra: Number(brand ? st['Brand extra 30 min'] || st['Extra 30 min'] : st['Extra 30 min']) };
+}
+function price(hours, session) { const h = Number(hours); if (!h) return ''; const r = rates(session); return r.base + Math.max(0, Math.ceil((h - 1) * 2 - 1e-9)) * r.extra; }
+function quote(c) { const p = price(c.hours, c.session); return p === '' ? '' : p + (Number(c.travel) || 0) - (Number(c.discountAmount) || 0); }
 function hoursLabel(h) { const n = Number(h); return n ? (n === 1 ? '1 hour' : n + ' hours') : ''; }
 function due(c) { return c.shootDate ? addDays(c.shootDate, 7 * Number(S.settings['Gallery weeks'] || 4)) : ''; }
 function sums(c) {
@@ -389,7 +394,8 @@ function clientPage() {
   if (!c) return h('p', { class: 'note' }, 'Client not found.');
   const s = sums(c), g = due(c), first = (c.name || '').split(/\s+/)[0] || 'client';
   const extra = c.hours ? Math.max(0, Math.ceil((Number(c.hours) - 1) * 2 - 1e-9)) : 0;
-  const custom = c.total !== '' && c.hours && Number(c.total) !== price(c.hours);
+  const r = rates(c.session);
+  const custom = c.total !== '' && c.hours && Number(c.total) !== quote(c);
 
   const steps = h('ol', { class: 'steps', 'aria-label': 'Status' }, PIPE.map((st, i) => h('li', null,
     h('button', { class: PIPE.indexOf(c.status) > i ? 'past' : '', 'data-status': st, 'aria-current': c.status === st ? 'step' : null, onclick: () => setStatus(c.id, st) }, st))),
@@ -407,8 +413,10 @@ function clientPage() {
     ? h('span', null, h('span', { class: 'paid' }, svg(ICON.check), 'Paid ' + fd(date)), h('button', { class: 'linkb', onclick: () => unpay(c, which) }, 'undo'))
     : h('span', { class: 'note' }, which === 'deposit' ? 'Not yet' : c.shootDate ? 'Due ' + fd(c.shootDate) : 'Due on shoot day');
   const moneyRows = s.total ? [
-    h('tr', null, h('th', null, 'First hour, at least 20 edited photos'), h('td'), h('td', { class: 'a' }, money(S.settings['Base price']))),
-    extra ? h('tr', null, h('th', null, 'Extra time, ' + extra + ' × 30 min (+' + extra * 10 + ' photos)'), h('td'), h('td', { class: 'a' }, money(extra * Number(S.settings['Extra 30 min'])))) : null,
+    h('tr', null, h('th', null, r.brand ? 'Brand shoot: brief, planning and first hour' : 'First hour, at least 20 edited photos'), h('td'), h('td', { class: 'a' }, money(r.base))),
+    extra ? h('tr', null, h('th', null, 'Extra time, ' + extra + ' × 30 min (+' + extra * 10 + ' photos)'), h('td'), h('td', { class: 'a' }, money(extra * r.extra))) : null,
+    Number(c.travel) ? h('tr', null, h('th', null, 'Travel outside the Perimeter'), h('td'), h('td', { class: 'a' }, money(c.travel))) : null,
+    Number(c.discountAmount) ? h('tr', null, h('th', null, c.discountName || 'Discount'), h('td'), h('td', { class: 'a' }, '−' + money(c.discountAmount))) : null,
     custom ? h('tr', null, h('th', null, 'Adjusted total'), h('td'), h('td', { class: 'a' }, money(s.total))) : null,
     h('tr', null, h('th', null, 'Deposit (' + S.settings['Deposit %'] + '%)'), h('td', null, paidCell('deposit', c.depositPaid)), h('td', { class: 'a' }, money(s.dep))),
     h('tr', { class: 'tot' }, h('th', null, 'Balance, due on shoot day'), h('td', null, paidCell('balance', c.balancePaid)), h('td', { class: 'a' }, money(s.bal))),
@@ -418,7 +426,7 @@ function clientPage() {
     h('div', { style: 'display:flex;justify-content:space-between;align-items:baseline;gap:10px' }, h('h2', null, 'money'), s.total ? h('span', { class: 'note' }, (c.invoice ? 'Invoice ' + c.invoice + ' · ' : '') + (s.owed ? money(s.owed) + ' still to collect' : 'All paid') + (c.method ? ' · ' + c.method : '')) : null),
     h('table', { class: 'money' }, h('tbody', null, moneyRows)),
     h('div', { class: 'two', style: 'margin-top:14px' },
-      field(c, 'total', 'Total (change for a custom price)', 'number', price(c.hours) ? String(price(c.hours)) : ''),
+      field(c, 'total', 'Total (change for a custom price)', 'number', quote(c) === '' ? '' : String(quote(c))),
       field(c, 'method', 'Paid by', 'select', [['', '—'], ['e-Transfer', 'e-Transfer'], ['Cash', 'Cash'], ['Card', 'Card'], ['Other', 'Other']])));
 
   const others = S.clients.filter((x) => x.id !== c.id && x.email && x.email === c.email);
@@ -571,9 +579,9 @@ function calLink(c) {
 
 /* ---------- actions ---------- */
 function save(id, patch) {
-  if ('hours' in patch || 'travel' in patch || 'discountAmount' in patch) {
-    const c = Object.assign({}, S.clients.find((x) => x.id === id), patch), p = price(c.hours);
-    patch.total = p === '' ? '' : String(p + (Number(c.travel) || 0) - (Number(c.discountAmount) || 0));
+  if ('hours' in patch || 'travel' in patch || 'discountAmount' in patch || 'session' in patch) {
+    const c = Object.assign({}, S.clients.find((x) => x.id === id), patch), q = quote(c);
+    patch.total = q === '' ? '' : String(q);
   }
   run('saveClient', id, patch).then((c) => { put(c); render(); toast('Saved'); }).catch(fail);
 }
