@@ -12,6 +12,17 @@ html,body{margin:0;background:var(--bone);color:var(--ink);font:15px/1.45 Archiv
 a{color:inherit}
 button,input,select,textarea{font:inherit;color:inherit}
 h1,h2,.d{font-family:"Dela Gothic One",system-ui,sans-serif;font-weight:400}
+/* Status colours: Jira-style categories, muted to sit on the bone background. --sc text/stripe, --st tint */
+[data-status=New]{--sc:#A8432A;--st:#F3DDD3}
+[data-status=Chatted]{--sc:#2F5677;--st:#DCE6EF}
+[data-status=Booked]{--sc:#5E3F74;--st:#E8DEEE}
+[data-status=Shot]{--sc:#7D5A0E;--st:#F3E6C2}
+[data-status=Editing]{--sc:#1E5E58;--st:#D3E8E3}
+[data-status=Delivered]{--sc:#2F5E3A;--st:#DCEAD4}
+[data-status=Declined]{--sc:#8E2F2F;--st:#F1D6D3}
+[data-status=Archived]{--sc:#5E574D;--st:#E2DCD1}
+.st{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--sc);background:var(--st);border-radius:6px;padding:3px 8px;white-space:nowrap}
+.st::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--sc)}
 .app{display:flex;min-height:100vh}
 nav.side{flex:0 0 230px;padding:26px 18px;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:26px;position:sticky;top:0;height:100vh}
 .brand{display:flex;align-items:center;gap:10px;font-family:"Dela Gothic One";font-size:18px;text-decoration:none}
@@ -36,13 +47,13 @@ main{flex:1;min-width:0;padding:30px clamp(16px,3vw,40px) 90px}
 .board{display:grid;grid-template-columns:repeat(6,minmax(170px,1fr));gap:14px;overflow-x:auto;padding-bottom:10px;align-items:start}
 .col{display:flex;flex-direction:column;gap:10px;min-height:120px;border-radius:14px;transition:background .15s}
 .col.over{background:var(--soft)}
-.colh{display:flex;justify-content:space-between;align-items:center;padding:4px 4px 8px;border-bottom:2px solid var(--ink)}
-.colh span:first-child{font-family:"Dela Gothic One";font-size:14px;text-transform:uppercase}
-.colh .c{font-size:13px;font-weight:600;color:var(--muted)}
-.col.new .colh{border-color:var(--rust)}.col.new .colh .c{background:var(--rust);color:#F4F1EC;border-radius:999px;padding:1px 9px}
-.card{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:6px;background:var(--card);border:1.5px solid var(--card);border-radius:16px;padding:13px 14px}
+.colh{display:flex;justify-content:space-between;align-items:center;padding:4px 4px 8px;border-bottom:3px solid var(--sc)}
+.colh span:first-child{font-family:"Dela Gothic One";font-size:14px;text-transform:uppercase;color:var(--sc)}
+.colh .c{font-size:12px;font-weight:700;color:var(--sc);background:var(--st);border-radius:999px;padding:1px 9px;min-width:12px;text-align:center}
+.col.new .colh .c{background:var(--sc);color:#F4F1EC}
+.card{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:6px;background:var(--card);border:1.5px solid var(--card);border-left:5px solid var(--sc);border-radius:16px;padding:13px 14px}
 .card:hover,.card:focus-visible{border-color:var(--ink)}
-.card.done{background:transparent;border:1.5px dashed #BFB4A2}
+.card.done{background:transparent;border:1.5px dashed #BFB4A2;border-left:5px solid var(--sc)}
 .card .nm{font-weight:600}
 .card .m{font-size:13px;color:var(--muted)}
 .flag{font-size:12px;font-weight:600;color:var(--rust)}
@@ -77,7 +88,9 @@ table.list{width:100%;border-collapse:collapse;font-size:14px}
 .steps{list-style:none;margin:22px 0 0;padding:0;display:flex;gap:6px;flex-wrap:wrap}
 .steps button{all:unset;cursor:pointer;display:flex;align-items:center;gap:7px;font-size:13px;font-weight:600;padding:7px 12px;border-radius:999px;border:1.5px solid var(--line);color:var(--muted)}
 .steps button.past{border-color:var(--ink);color:var(--ink)}
-.steps button[aria-current=step]{background:var(--ink);border-color:var(--ink);color:var(--bone)}
+.steps button[aria-current=step]{background:var(--sc);border-color:var(--sc);color:#F7F3EC}
+.steps button::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--sc);opacity:.85}
+.steps button[aria-current=step]::before{background:#F7F3EC}
 .steps button:hover{border-color:var(--ink)}
 .acts{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0 4px}
 .grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(260px,1fr);gap:16px;margin-top:20px;align-items:start}
@@ -290,7 +303,7 @@ function cardFor(c) {
     kids.push(h('span', { class: 'm' }, c.session + (c.gallerySent ? ' · sent ' + fd(c.gallerySent) : '')));
     if (s.owed) kids.push(h('span', { class: 'flag' }, money(s.owed) + ' still owed'));
   }
-  const card = h('button', { class: 'card' + (c.status === 'Delivered' ? ' done' : ''), draggable: 'true', onclick: () => go('client', c.id) }, kids);
+  const card = h('button', { class: 'card' + (c.status === 'Delivered' ? ' done' : ''), 'data-status': c.status, draggable: 'true', onclick: () => go('client', c.id) }, kids);
   card.addEventListener('dragstart', (e) => { e.dataTransfer.setData('text/plain', c.id); });
   return card;
 }
@@ -301,7 +314,7 @@ function pipeline() {
   const board = h('div', { class: 'board' });
   PIPE.forEach((st) => {
     const items = list.filter((c) => c.status === st).sort((a, b) => sortKey(a).localeCompare(sortKey(b)));
-    const col = h('section', { class: 'col' + (st === 'New' ? ' new' : '') + (items.length ? '' : ' empty-col'), 'aria-label': st },
+    const col = h('section', { class: 'col' + (st === 'New' ? ' new' : '') + (items.length ? '' : ' empty-col'), 'data-status': st, 'aria-label': st },
       h('div', { class: 'colh' }, h('span', null, st), h('span', { class: 'c' }, items.length)),
       items.length ? items.map(cardFor) : h('p', { class: 'empty' }, 'Nobody here'));
     col.addEventListener('dragover', (e) => { e.preventDefault(); col.classList.add('over'); });
@@ -327,7 +340,7 @@ function week() {
   const w = weekLists();
   const panel = (title, items, right, empty) => h('section', { class: 'panel' }, h('h2', null, title),
     items.length ? items.map((c) => h('button', { class: 'row', onclick: () => go('client', c.id) },
-      h('span', null, h('span', { class: 'nm' }, c.name || c.email), h('br'), h('span', { class: 'm' }, right(c)[0])),
+      h('span', null, h('span', { class: 'nm' }, c.name || c.email), ' ', h('span', { class: 'st', 'data-status': c.status, style: 'font-size:10px;padding:1px 6px;margin-left:4px;vertical-align:2px' }, c.status), h('br'), h('span', { class: 'm' }, right(c)[0])),
       h('span', { class: 'r' + (right(c)[2] ? '' : '') , style: right(c)[2] ? 'color:var(--rust)' : null }, right(c)[1]))) : h('p', { class: 'note' }, empty));
   return h('div', null,
     topBar('this week', fd(S.today, true)),
@@ -344,7 +357,7 @@ function allClients() {
   const tb = h('tbody', null, list.map((c) => h('tr', { class: 'click', onclick: () => go('client', c.id) },
     h('td', null, h('strong', null, c.name || '—'), h('br'), h('span', { class: 'note' }, c.email)),
     h('td', { class: 'hide-sm' }, c.session),
-    h('td', null, h('span', { class: 'pill' }, c.status)),
+    h('td', null, h('span', { class: 'st', 'data-status': c.status }, c.status)),
     h('td', { class: 'hide-sm' }, c.shootDate ? fd(c.shootDate) : '—'),
     h('td', { class: 'hide-sm', style: 'text-align:right' }, sums(c).owed ? money(sums(c).owed) : ''))));
   return h('div', null, topBar('all clients', list.length + ' client' + (list.length === 1 ? '' : 's') + ', including declined and archived'),
@@ -371,9 +384,9 @@ function clientPage() {
   const custom = c.total !== '' && c.hours && Number(c.total) !== price(c.hours);
 
   const steps = h('ol', { class: 'steps', 'aria-label': 'Status' }, PIPE.map((st, i) => h('li', null,
-    h('button', { class: PIPE.indexOf(c.status) > i ? 'past' : '', 'aria-current': c.status === st ? 'step' : null, onclick: () => setStatus(c.id, st) }, st))),
-    h('li', null, h('button', { class: c.status === 'Declined' ? 'past' : '', 'aria-current': c.status === 'Declined' ? 'step' : null, onclick: () => setStatus(c.id, 'Declined') }, 'Declined')),
-    h('li', null, h('button', { class: c.status === 'Archived' ? 'past' : '', 'aria-current': c.status === 'Archived' ? 'step' : null, onclick: () => setStatus(c.id, 'Archived') }, 'Archived')));
+    h('button', { class: PIPE.indexOf(c.status) > i ? 'past' : '', 'data-status': st, 'aria-current': c.status === st ? 'step' : null, onclick: () => setStatus(c.id, st) }, st))),
+    h('li', null, h('button', { 'data-status': 'Declined', 'aria-current': c.status === 'Declined' ? 'step' : null, onclick: () => setStatus(c.id, 'Declined') }, 'Declined')),
+    h('li', null, h('button', { 'data-status': 'Archived', 'aria-current': c.status === 'Archived' ? 'step' : null, onclick: () => setStatus(c.id, 'Archived') }, 'Archived')));
 
   const acts = h('div', { class: 'acts' },
     c.email ? h('button', { class: 'btn rust sm', onclick: () => draft(c) }, 'Draft reply to ' + first) : null,
@@ -437,7 +450,7 @@ function clientPage() {
 
   return h('div', null,
     h('button', { class: 'back', onclick: () => go(S.from || 'pipe') }, svg(ICON.back), S.from === 'week' ? 'This week' : S.from === 'all' ? 'All clients' : 'Pipeline'),
-    h('div', { class: 'chead' }, h('div', null, h('span', { class: 'kicker' }, [c.session, hoursLabel(c.hours)].filter(Boolean).join(' · ')), h('h1', null, c.name || c.email)), facts),
+    h('div', { class: 'chead' }, h('div', null, h('span', { style: 'display:flex;gap:10px;align-items:center;flex-wrap:wrap' }, h('span', { class: 'st', 'data-status': c.status }, c.status), h('span', { class: 'kicker' }, [c.session, hoursLabel(c.hours)].filter(Boolean).join(' · '))), h('h1', null, c.name || c.email)), facts),
     steps, acts,
     h('div', { class: 'grid' },
       h('div', { class: 'stack' }, moneyBox, shootBox, contractBox(c), galleryBox, mailBox),
