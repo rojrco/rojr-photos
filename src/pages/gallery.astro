@@ -75,7 +75,43 @@ import { url } from '../lib/shoots';
       const code = (new URLSearchParams(location.search).get('g') || '').toLowerCase();
       const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
       const fd = (iso: string, year = true) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || ''); return m ? MON[+m[2] - 1] + ' ' + +m[3] + (year ? ', ' + m[1] : '') : ''; };
-      const thumb = (id: string, w: number) => 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w' + w;
+      // Drive previews come from two addresses; when one refuses (too many requests at once), the other is tried.
+      const HOSTS = [
+        (id: string, w: number) => 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w' + w,
+        (id: string, w: number) => 'https://lh3.googleusercontent.com/d/' + encodeURIComponent(id) + '=w' + w,
+      ];
+      const thumb = (id: string, w: number, attempt = 0) => HOSTS[attempt % HOSTS.length](id, w);
+      // Loads previews a few at a time, retrying with a growing pause, so big galleries don't get throttled.
+      type Job = { img: HTMLImageElement; id: string; w: number; attempt: number };
+      const queue: Job[] = []; let active = 0; const MAX = 4, TRIES = 6;
+      function load(img: HTMLImageElement, id: string, w: number, attempt = 0) { queue.push({ img, id, w, attempt }); pump(); }
+      function pump() {
+        while (active < MAX && queue.length) {
+          const job = queue.shift()!; active++;
+          const fig = job.img.closest('figure');
+          let settled = false;
+          const done = () => { if (settled) return; settled = true; active--; pump(); };
+          job.img.onload = () => { fig?.classList.remove('err'); fig?.classList.add('in'); done(); };
+          job.img.onerror = () => {
+            done();
+            if (job.attempt + 1 < TRIES) setTimeout(() => load(job.img, job.id, job.w, job.attempt + 1), 800 * (job.attempt + 1));
+            else fig?.classList.add('err');
+          };
+          job.img.src = thumb(job.id, job.w, job.attempt);
+        }
+      }
+      const seen = new IntersectionObserver((entries) => entries.forEach((e) => {
+        if (!e.isIntersecting) return;
+        seen.unobserve(e.target);
+        const img = e.target.querySelector('img') as HTMLImageElement;
+        load(img, img.dataset.id!, 900);
+      }), { rootMargin: '1200px 0px' });
+      /** A single image with the same fallback, for the cover and the viewer. */
+      function setSrc(img: HTMLImageElement, id: string, w: number) {
+        let attempt = 0;
+        img.onerror = () => { if (++attempt < TRIES) setTimeout(() => { img.src = thumb(id, w, attempt); }, 600 * attempt); };
+        img.src = thumb(id, w, 0);
+      }
       const download = (id: string) => 'https://drive.google.com/uc?export=download&id=' + encodeURIComponent(id);
       type Photo = { id: string; name: string };
       let photos: Photo[] = [], favs = new Set<string>(), tab = 'all', idx = 0, live = false;
@@ -99,9 +135,11 @@ import { url } from '../lib/shoots';
         $('[data-grid]').replaceChildren(...list.map((p) => {
           const fig = document.createElement('figure');
           const open = document.createElement('button'); open.type = 'button'; open.className = 'gl-open'; open.setAttribute('aria-label', 'View ' + p.name);
-          const img = document.createElement('img'); img.loading = 'lazy'; img.alt = ''; img.src = thumb(p.id, 900);
-          img.addEventListener('load', () => fig.classList.add('in'));
-          open.append(img); open.addEventListener('click', () => view(photos.indexOf(p)));
+          const img = document.createElement('img'); img.alt = ''; img.dataset.id = p.id;
+          open.append(img); open.addEventListener('click', () => {
+            if (fig.classList.contains('err')) { fig.classList.remove('err'); load(img, p.id, 900); return; }
+            view(photos.indexOf(p));
+          });
           fig.append(open);
           if (live) {
             const h = document.createElement('button'); h.type = 'button'; h.className = 'gl-heart'; h.append(heartSvg()); setHeart(h, favs.has(p.id));
@@ -110,6 +148,7 @@ import { url } from '../lib/shoots';
           }
           return fig;
         }));
+        document.querySelectorAll('.gl-grid figure').forEach((f) => seen.observe(f));
       }
 
       function toggle(id: string) {
@@ -125,7 +164,7 @@ import { url } from '../lib/shoots';
         idx = (i + photos.length) % photos.length;
         const p = photos[idx];
         const big = $('[data-big]') as HTMLImageElement;
-        big.src = thumb(p.id, 2000); big.alt = p.name;
+        setSrc(big, p.id, 2000); big.alt = p.name;
         $('[data-pos]').textContent = idx + 1 + ' of ' + photos.length;
         ($('[data-dl]') as HTMLAnchorElement).href = download(p.id);
         $('[data-vheart]').hidden = !live; setHeart($('[data-vheart]'), favs.has(p.id));
@@ -161,7 +200,7 @@ import { url } from '../lib/shoots';
         document.title = j.title + ' · Your gallery · JR Francisco Photography';
         $('[data-title]').textContent = String(j.title).toLowerCase();
         $('[data-meta]').textContent = [j.date ? fd(j.date) : '', photos.length + ' photos', j.expires ? 'Available until ' + fd(j.expires, false) : ''].filter(Boolean).join(' · ');
-        if (photos[0]) { const c = $('[data-cover]') as HTMLImageElement; c.src = thumb(photos[0].id, 2400); c.hidden = false; }
+        if (photos[0]) { const c = $('[data-cover]') as HTMLImageElement; setSrc(c, photos[0].id, 2400); c.hidden = false; }
         $('[data-tip-zip]').hidden = !j.zip;
         if (j.zip) ['[data-zip]', '[data-zip2]'].forEach((s) => { const a = $(s) as HTMLAnchorElement; a.href = download(j.zip.id); a.hidden = false; });
         $('[data-preview]').hidden = live;
@@ -204,8 +243,11 @@ import { url } from '../lib/shoots';
   .gl-vmid { display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; }
   .gl-vtip { font-size: 12px; color: #BFB4A2; }
   .gl-grid { columns: 3 320px; column-gap: 14px; }
-  .gl-grid figure { position: relative; margin: 0 0 14px; break-inside: avoid; border-radius: 16px; overflow: hidden; background: var(--surface); opacity: 0; transition: opacity .4s; min-height: 160px; }
-  .gl-grid figure.in { opacity: 1; min-height: 0; }
+  .gl-grid figure { position: relative; margin: 0 0 14px; break-inside: avoid; border-radius: 16px; overflow: hidden; background: var(--surface); }
+  .gl-grid figure:not(.in) .gl-open { aspect-ratio: 3 / 2; }
+  .gl-grid figure img { opacity: 0; transition: opacity .4s; }
+  .gl-grid figure.in img { opacity: 1; }
+  .gl-grid figure.err .gl-open::after { content: "Couldn’t load. Tap to try again."; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 14px; color: var(--muted); }
   .gl-open { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; }
   .gl-open img { display: block; width: 100%; height: auto; }
   .gl-heart { position: absolute; right: 12px; bottom: 12px; width: 42px; height: 42px; border-radius: 999px; border: 0; background: rgba(236,229,216,.92); color: var(--fg); display: flex; align-items: center; justify-content: center; cursor: pointer; }
