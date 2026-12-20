@@ -251,7 +251,7 @@ function galleryJson_(code) {
   return json_({
     ok: true,
     preview: g.status !== 'Sent',
-    title: client.name || 'Your gallery',
+    title: client.project || client.name || 'Your gallery',
     session: client.session || '',
     date: client.shootDate || '',
     expires: g.expires,
@@ -305,7 +305,8 @@ function findClient_(id) {
   const r = rows.find((x, n) => n > 0 && String(x[head.indexOf('ID')]) === id);
   if (!r) return null;
   const d = r[head.indexOf('Shoot date')];
-  return { name: String(r[head.indexOf('Name')] || ''), session: String(r[head.indexOf('Session')] || ''), shootDate: d instanceof Date ? Utilities.formatDate(d, 'America/Winnipeg', 'yyyy-MM-dd') : String(d || '') };
+  const col = (n) => (head.indexOf(n) > -1 ? String(r[head.indexOf(n)] || '') : '');
+  return { project: col('Project'), name: String(r[head.indexOf('Name')] || ''), session: String(r[head.indexOf('Session')] || ''), shootDate: d instanceof Date ? Utilities.formatDate(d, 'America/Winnipeg', 'yyyy-MM-dd') : String(d || '') };
 }
 
 /* ---------- helpers ---------- */

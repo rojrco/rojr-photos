@@ -27,6 +27,8 @@ const COLUMNS = [
   'Gallery link', 'Gallery sent on', 'Updated',
   // Phase 3: contract details
   'Business name', 'Address', 'People', 'Package', 'Locations', 'Travel fee', 'Discount', 'Discount amount', 'Licence', 'Extra terms', 'Invoice #',
+  // A name for this booking, so a returning client's projects stay apart (gallery title, Drive folder, contract heading).
+  'Project',
 ];
 
 // Field names the page uses, mapped to Sheet columns.
@@ -39,11 +41,11 @@ const FIELDS = {
   galleryLink: 'Gallery link', gallerySent: 'Gallery sent on', updated: 'Updated',
   business: 'Business name', address: 'Address', people: 'People', package: 'Package', locations: 'Locations',
   travel: 'Travel fee', discountName: 'Discount', discountAmount: 'Discount amount', licence: 'Licence',
-  extraTerms: 'Extra terms', invoice: 'Invoice #',
+  extraTerms: 'Extra terms', invoice: 'Invoice #', project: 'Project',
 };
 const EDITABLE = ['name', 'email', 'session', 'status', 'shootDate', 'notes', 'phone', 'instagram', 'pinterest',
   'startTime', 'hours', 'location', 'total', 'method', 'galleryLink', 'gallerySent', 'depositPaid', 'balancePaid',
-  'business', 'address', 'people', 'package', 'locations', 'travel', 'discountName', 'discountAmount', 'licence', 'extraTerms', 'invoice'];
+  'business', 'address', 'people', 'package', 'locations', 'travel', 'discountName', 'discountAmount', 'licence', 'extraTerms', 'invoice', 'project'];
 const NUMBER_FIELDS = ['hours', 'total', 'deposit', 'travel', 'discountAmount', 'locations'];
 const DATE_FIELDS = ['received', 'shootDate', 'depositPaid', 'balancePaid', 'gallerySent', 'updated'];
 

@@ -154,6 +154,7 @@ dialog h2{margin:0 0 14px;font-size:24px}
     <h2>add a client</h2>
     <div class="f"><label for="aName">Name</label><input id="aName" required></div>
     <div class="f"><label for="aEmail">Email</label><input id="aEmail" type="email"></div>
+    <div class="f"><label for="aProject">Project name (optional)</label><input id="aProject" placeholder="e.g. Spring family photos"></div>
     <div class="two">
       <div class="f"><label for="aSession">Session</label><select id="aSession"></select></div>
       <div class="f"><label for="aStatus">Status</label><select id="aStatus"></select></div>
@@ -236,7 +237,7 @@ function active(c) { return PIPE.includes(c.status); }
 function match(c) {
   if (!S.q) return true;
   const q = S.q.toLowerCase();
-  return [c.name, c.email, c.session, c.location, c.instagram, c.id].some((v) => String(v || '').toLowerCase().includes(q));
+  return [c.project, c.name, c.email, c.session, c.location, c.instagram, c.id].some((v) => String(v || '').toLowerCase().includes(q));
 }
 
 /* ---------- navigation ---------- */
@@ -278,7 +279,8 @@ function topBar(title, sub) {
 
 /* ---------- pipeline ---------- */
 function cardFor(c) {
-  const kids = [h('span', { class: 'nm' }, c.name || c.email || c.id)];
+  const kids = [h('span', { class: 'nm' }, c.project || c.name || c.email || c.id)];
+  if (c.project && c.name) kids.push(h('span', { class: 'm', style: 'margin-top:-4px' }, c.name));
   const s = sums(c);
   if (c.status === 'New') {
     kids.push(h('span', { class: 'm' }, c.session + (c.preferredDate ? ' · asked for ' + fd(c.preferredDate) : '')));
@@ -346,7 +348,7 @@ function week() {
   const w = weekLists();
   const panel = (title, items, right, empty) => h('section', { class: 'panel' }, h('h2', null, title),
     items.length ? items.map((c) => h('button', { class: 'row', onclick: () => go('client', c.id) },
-      h('span', null, h('span', { class: 'nm' }, c.name || c.email), ' ', h('span', { class: 'st', 'data-status': c.status, style: 'font-size:10px;padding:1px 6px;margin-left:4px;vertical-align:2px' }, c.status), h('br'), h('span', { class: 'm' }, right(c)[0])),
+      h('span', null, h('span', { class: 'nm' }, c.project || c.name || c.email), ' ', h('span', { class: 'st', 'data-status': c.status, style: 'font-size:10px;padding:1px 6px;margin-left:4px;vertical-align:2px' }, c.status), h('br'), h('span', { class: 'm' }, right(c)[0])),
       h('span', { class: 'r' + (right(c)[2] ? '' : '') , style: right(c)[2] ? 'color:var(--rust)' : null }, right(c)[1]))) : h('p', { class: 'note' }, empty));
   return h('div', null,
     topBar('this week', fd(S.today, true)),
@@ -361,7 +363,7 @@ function week() {
 function allClients() {
   const list = S.clients.filter(match).sort((a, b) => String(b.received).localeCompare(String(a.received)));
   const tb = h('tbody', null, list.map((c) => h('tr', { class: 'click', onclick: () => go('client', c.id) },
-    h('td', null, h('strong', null, c.name || '—'), h('br'), h('span', { class: 'note' }, c.email)),
+    h('td', null, h('strong', null, c.project || c.name || '—'), h('br'), h('span', { class: 'note' }, c.project ? c.name + ' · ' + c.email : c.email)),
     h('td', { class: 'hide-sm' }, c.session),
     h('td', null, h('span', { class: 'st', 'data-status': c.status }, c.status)),
     h('td', { class: 'hide-sm' }, c.shootDate ? fd(c.shootDate) : '—'),
@@ -396,6 +398,7 @@ function clientPage() {
 
   const acts = h('div', { class: 'acts' },
     c.email ? h('button', { class: 'btn rust sm', onclick: () => draft(c) }, 'Draft reply to ' + first) : null,
+    h('button', { class: 'btn sm', onclick: () => newProject(c) }, '+ New project for ' + first),
     c.shootDate ? h('a', { class: 'btn sm', href: calLink(c), target: '_blank', rel: 'noopener' }, 'Add to Calendar') : null,
     s.total && !c.depositPaid ? h('button', { class: 'btn sm', onclick: () => paid(c, 'deposit') }, 'Mark deposit paid') : null,
     s.total && !c.balancePaid ? h('button', { class: 'btn sm', onclick: () => paid(c, 'balance') }, c.depositPaid ? 'Mark balance paid' : 'Mark paid in full') : null);
@@ -418,7 +421,10 @@ function clientPage() {
       field(c, 'total', 'Total (change for a custom price)', 'number', price(c.hours) ? String(price(c.hours)) : ''),
       field(c, 'method', 'Paid by', 'select', [['', '—'], ['e-Transfer', 'e-Transfer'], ['Cash', 'Cash'], ['Card', 'Card'], ['Other', 'Other']])));
 
+  const others = S.clients.filter((x) => x.id !== c.id && x.email && x.email === c.email);
   const shootBox = h('section', { class: 'panel' }, h('h2', null, 'shoot'),
+    field(c, 'project', 'Project name (optional)', 'text', (c.name || 'Client') + (c.shootDate ? ', ' + MON[pd(c.shootDate).getMonth()] + ' ' + pd(c.shootDate).getFullYear() : '')),
+    others.length ? h('p', { class: 'note', style: 'margin:-4px 0 12px' }, 'Also booked: ', others.map((o, i) => h('span', null, i ? ', ' : '', h('a', { href: '#', onclick: (e) => { e.preventDefault(); go('client', o.id); } }, o.project || o.session + (o.shootDate ? ' ' + fd(o.shootDate) : ''))))) : null,
     h('div', { class: 'two' }, field(c, 'shootDate', 'Date', 'date'), field(c, 'startTime', 'Start time', 'time')),
     h('div', { class: 'two' }, field(c, 'hours', 'Length', 'select', HOURS.map((x) => [x, x ? hoursLabel(x) : '—'])), field(c, 'session', 'Session', 'select', SESSIONS.concat(SESSIONS.includes(c.session) ? [] : [c.session]).map((x) => [x, x]))),
     field(c, 'location', 'Location', 'text', c.locationIdea || 'Assiniboine Park'));
@@ -450,7 +456,7 @@ function clientPage() {
 
   return h('div', null,
     h('button', { class: 'back', onclick: () => go(S.from || 'pipe') }, svg(ICON.back), S.from === 'week' ? 'This week' : S.from === 'all' ? 'All clients' : 'Pipeline'),
-    h('div', { class: 'chead' }, h('div', null, h('span', { style: 'display:flex;gap:10px;align-items:center;flex-wrap:wrap' }, h('span', { class: 'st', 'data-status': c.status }, c.status), h('span', { class: 'kicker' }, [c.session, hoursLabel(c.hours)].filter(Boolean).join(' · '))), h('h1', null, c.name || c.email)), facts),
+    h('div', { class: 'chead' }, h('div', null, h('span', { style: 'display:flex;gap:10px;align-items:center;flex-wrap:wrap' }, h('span', { class: 'st', 'data-status': c.status }, c.status), h('span', { class: 'kicker' }, [c.session, hoursLabel(c.hours)].filter(Boolean).join(' · '))), h('h1', null, c.project || c.name || c.email), c.project ? h('p', { class: 'sub', style: 'margin-top:6px' }, c.name) : null), facts),
     steps, acts,
     h('div', { class: 'grid' },
       h('div', { class: 'stack' }, moneyBox, shootBox, contractBox(c), galleryBox, mailBox),
@@ -597,6 +603,13 @@ function loadMail(c) {
   run('emailHistory', c.email).then((list) => { S.mail[c.email] = list; if (S.view === 'client' && S.id === c.id) render(); })
     .catch(() => { S.mail[c.email] = []; });
 }
+function newProject(c) {
+  openAdd();
+  document.getElementById('aName').value = c.name || '';
+  document.getElementById('aEmail').value = c.email || '';
+  document.getElementById('aSession').value = SESSIONS.includes(c.session) ? c.session : SESSIONS[0];
+  document.getElementById('aProject').focus();
+}
 function openAdd() {
   const d = document.getElementById('addDlg');
   document.getElementById('aSession').replaceChildren(...SESSIONS.map((x) => h('option', { value: x }, x)));
@@ -608,7 +621,7 @@ function openAdd() {
 document.getElementById('addDlg').addEventListener('close', () => {
   const d = document.getElementById('addDlg');
   if (d.returnValue !== 'add') return;
-  const f = { name: document.getElementById('aName').value, email: document.getElementById('aEmail').value, session: document.getElementById('aSession').value, status: document.getElementById('aStatus').value };
+  const f = { name: document.getElementById('aName').value, email: document.getElementById('aEmail').value, project: document.getElementById('aProject').value, session: document.getElementById('aSession').value, status: document.getElementById('aStatus').value };
   run('addClient', f).then((c) => { put(c); toast('Added ' + c.name); go('client', c.id); }).catch(fail);
 });
 

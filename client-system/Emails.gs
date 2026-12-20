@@ -196,7 +196,7 @@ function galleryEmail_(g) {
   const cover = g.cover ? '<img src="https://drive.google.com/thumbnail?id=' + encodeURIComponent(g.cover) + '&sz=w1120" width="100%" alt="" style="display:block;width:100%;max-width:488px;height:auto;border:0;border-radius:18px;margin:0 0 24px;">' : '';
   const inner = cover +
     p_('Hi ' + esc_(firstName_(g.name)) + ', your photos are ready! Take your time looking through them.') +
-    summary_('Your gallery', [['Photos', g.count + ' edited'], ['Available until', prettyDate_(g.expires)]]) +
+    summary_(g.project || 'Your gallery', [['Photos', g.count + ' edited'], ['Available until', prettyDate_(g.expires)]]) +
     button_('View your gallery', g.link) +
     p_('Download them ' + (g.hasZip ? 'all as a ZIP, or ' : '') + 'one at a time. Tap the heart on your favourites and I’ll see your picks. If you share on Instagram, tag @rojr.photos so I can cheer you on.') +
     '<p style="margin:0;font-size:15px;line-height:1.6;">Thanks,<br><b>JR</b></p>';
@@ -205,7 +205,7 @@ function galleryEmail_(g) {
 
 function galleryText_(g) {
   return ['Hi ' + firstName_(g.name) + ',', '', 'Your photos are ready! Take your time looking through them.', '',
-    'View your gallery: ' + g.link, g.count + ' edited photos, available until ' + prettyDate_(g.expires) + '.', '',
+    (g.project ? g.project + ': ' : '') + 'View your gallery: ' + g.link, g.count + ' edited photos, available until ' + prettyDate_(g.expires) + '.', '',
     'Download them ' + (g.hasZip ? 'all as a ZIP, or ' : '') + 'one at a time, and tap the heart on your favourites so I can see your picks.', '',
     'Thanks,', 'JR', CONFIG.ownerEmail].join('\n');
 }

@@ -188,7 +188,7 @@ function contractData_(c, id, s) {
   return {
     id: id,
     created: fmt_(new Date()),
-    title: commercial && c.business ? c.business : c.name,
+    title: c.project || (commercial && c.business ? c.business : c.name),
     session: c.session,
     licence: commercial ? 'Commercial' : 'Personal',
     intro: 'Please review this contract carefully. To make things official, it needs to be read and accepted. I look forward to working with you!',

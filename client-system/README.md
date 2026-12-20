@@ -80,6 +80,10 @@ Inquiry script: replace `Code.gs` and `Emails.gs`, then **Deploy › Manage depl
 
 Client manager: replace `Code.gs`, `Index.html` and `Emails.gs`; add a script file `Galleries` (`manager/Galleries.gs`). Run `setup` (adds the Galleries tab), then **Deploy › Manage deployments › pencil › New version › Deploy**.
 
+## Project names
+
+Each booking (one row in Clients) can have a **Project** name, set in the client page's shoot panel or when adding a client. When set, it's the gallery title, the Drive gallery folder name, the contract heading and the name on cards and lists; the client's name still shows underneath. A returning client gets a new row (**+ New project for …** on their page copies the name and email), and the shoot panel links their other bookings.
+
 ## Changing it later
 
 - Email wording and prices: edit the **Settings** tab in the "rojr clients" Sheet. `{first_name}` and `{session}` fill in automatically. No code change needed.

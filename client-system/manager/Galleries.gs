@@ -22,7 +22,7 @@ function makeGalleryFolder(clientId) {
   const parent = filesFolder_();
   const subs = parent.getFoldersByName('Galleries');
   const galleries = subs.hasNext() ? subs.next() : parent.createFolder('Galleries');
-  const name = (c.name || c.email) + (c.shootDate ? ', ' + c.shootDate : '');
+  const name = (c.project || c.name || c.email) + (c.shootDate ? ', ' + c.shootDate : '');
   const folder = galleries.createFolder(name);
   setGallery_(clientId, { 'Folder ID': folder.getId(), Created: new Date(), Status: 'Folder' });
   return { url: folder.getUrl() };
@@ -85,7 +85,7 @@ function sendGallery(clientId) {
   expires.setMonth(expires.getMonth() + months);
   const link = CONFIG.site + '/gallery/?g=' + k.code;
   const photos = JSON.parse(k.photos || '[]');
-  const g = { name: c.name, link: link, count: photos.length, expires: fmt_(expires), cover: photos.length ? photos[0][0] : '', hasZip: !!k.zip };
+  const g = { name: c.name, project: c.project, link: link, count: photos.length, expires: fmt_(expires), cover: photos.length ? photos[0][0] : '', hasZip: !!k.zip };
   MailApp.sendEmail({
     to: c.email, replyTo: CONFIG.ownerEmail, name: CONFIG.senderName,
     subject: 'Your gallery is ready · ' + CONFIG.senderName,
