@@ -4,14 +4,14 @@ summary: "A surprise proposal at Assiniboine Park in Winnipeg, photographed as i
 tags: "couples / proposal"
 categories: ["Couples"]
 order: 1
-cover: "06-1Z4A4982.jpg"
+cover: "20-1Z4A5047.jpg"
 photos:
-  - "01-1Z4A4954.jpg"
-  - "04-1Z4A4971.jpg"
-  - "06-1Z4A4982.jpg"
   - "13-1Z4A5028.jpg"
+  - "19-1Z4A5044.jpg"
   - "20-1Z4A5047.jpg"
+  - "23-1Z4A5061.jpg"
   - "27-1Z4A5077.jpg"
+  - "35-1Z4A5116.jpg"
   - "41-1Z4A5148.jpg"
   - "48-1Z4A5193.jpg"
   - "54-1Z4A5229.jpg"
