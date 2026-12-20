@@ -61,4 +61,5 @@ For an About portrait, add the photo to a shoot folder (or a hidden shoot such a
 ## Limits to watch
 - GitHub Pages sites should stay under about 1 GB. At web size that's roughly 2,000+ photos; mention it to JR if the repo grows past ~600 MB.
 - The inquiry form and minis waitlist post to JR's own Google Apps Script (`client-system/`, see its README) when `formEndpoint` in `site.json` holds the web app URL; the script saves to the "rojr clients" Sheet and sends the emails. With `formEndpoint` empty, or if the script can't be reached, the forms fall back to opening the visitor's email app. No third-party form service.
+- The client manager (`client-system/manager/`) is a second Apps Script attached to the Sheet, deployed with access "Only myself". It loads the site fonts from `public/fonts/`, so keep those files at those paths.
 - Apps Script code lives in `client-system/`. It doesn't deploy with the site: after changing it, JR pastes the files into the Apps Script editor and deploys a new version (same URL).
