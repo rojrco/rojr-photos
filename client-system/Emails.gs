@@ -209,3 +209,54 @@ function galleryText_(g) {
     'Download them ' + (g.hasZip ? 'all as a ZIP, or ' : '') + 'one at a time, and tap the heart on your favourites so I can see your picks.', '',
     'Thanks,', 'JR', CONFIG.ownerEmail].join('\n');
 }
+
+/* ---------- client: shoot reminder, the day before (phase 5) ---------- */
+
+function reminderEmail_(c, note) {
+  const left = c.balanceDue > 0 ? money_(c.balanceDue) : '';
+  const inner =
+    p_('Hi ' + esc_(firstName_(c.name)) + ', just a reminder that your shoot is tomorrow. I can’t wait!') +
+    summary_(c.project || 'Your shoot', [['When', c.when], ['Where', c.location || 'As we planned'], ['Length', c.length]].concat(left ? [['Balance due on the day', left + ' (e-Transfer to ' + c.etransfer + ' or cash)']] : [])) +
+    (note ? p_(esc_(note)) : '') +
+    p_('Running late or something came up? Just reply to this email.') +
+    '<p style="margin:0;font-size:15px;line-height:1.6;">See you soon,<br><b>JR</b></p>';
+  return frame_('Shoot reminder', 'see you tomorrow.', inner);
+}
+
+function reminderText_(c, note) {
+  return ['Hi ' + firstName_(c.name) + ',', '', 'Just a reminder that your shoot is tomorrow.', '',
+    'When: ' + c.when, 'Where: ' + (c.location || 'As we planned'), 'Length: ' + c.length,
+    c.balanceDue > 0 ? 'Balance due on the day: ' + money_(c.balanceDue) + ' (e-Transfer to ' + c.etransfer + ' or cash)' : '',
+    '', note || '', '', 'Running late or something came up? Just reply to this email.', '', 'See you soon,', 'JR', CONFIG.ownerEmail].join('\n');
+}
+
+/* ---------- client: gallery closes in a week ---------- */
+
+function galleryClosingEmail_(g) {
+  const inner =
+    p_('Hi ' + esc_(firstName_(g.name)) + ', a quick heads-up: your gallery closes on <b>' + esc_(prettyDate_(g.expires)) + '</b>. If you haven’t saved your photos yet, now’s a good time.') +
+    button_('Download your photos', g.link) +
+    p_('Use the Download buttons for full quality' + (g.hasZip ? ', or Download all to get every photo at once' : '') + '. Keep a copy somewhere safe, like your computer or a cloud backup.') +
+    '<p style="margin:0;font-size:15px;line-height:1.6;">Thanks again,<br><b>JR</b></p>';
+  return frame_('Gallery closing soon', 'one week left.', inner);
+}
+
+function galleryClosingText_(g) {
+  return ['Hi ' + firstName_(g.name) + ',', '', 'A quick heads-up: your gallery closes on ' + prettyDate_(g.expires) + '. If you haven’t saved your photos yet, now’s a good time.', '',
+    g.link, '', 'Use the Download buttons for full quality' + (g.hasZip ? ', or Download all for every photo at once' : '') + '.', '', 'Thanks again,', 'JR', CONFIG.ownerEmail].join('\n');
+}
+
+/* ---------- waitlist: mini sessions are open ---------- */
+
+function minisEmail_(m) {
+  const paras = String(m.message || '').split(/\n\s*\n/).map((t) => p_(esc_(t.trim()).replace(/\n/g, '<br>'))).join('');
+  const inner = paras + button_(m.button || 'Book a mini session', m.link || CONFIG.site + '/book/') +
+    '<p style="margin:0 0 18px;font-size:15px;line-height:1.6;"><b>JR</b></p>' +
+    '<p style="margin:0;font-size:12px;line-height:1.5;color:' + C.muted + ';">You’re getting this because you joined the mini session list on rojr.co. Reply “remove me” and I’ll take you off it.</p>';
+  return frame_('Mini sessions', String(m.heading || 'minis are open.').toLowerCase(), inner);
+}
+
+function minisText_(m) {
+  return [String(m.message || ''), '', (m.button || 'Book a mini session') + ': ' + (m.link || CONFIG.site + '/book/'), '', 'JR', CONFIG.ownerEmail, '',
+    'You’re getting this because you joined the mini session list on rojr.co. Reply "remove me" and I’ll take you off it.'].join('\n');
+}

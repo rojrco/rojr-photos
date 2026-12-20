@@ -80,6 +80,21 @@ Inquiry script: replace `Code.gs` and `Emails.gs`, then **Deploy › Manage depl
 
 Client manager: replace `Code.gs`, `Index.html` and `Emails.gs`; add a script file `Galleries` (`manager/Galleries.gs`). Run `setup` (adds the Galleries tab), then **Deploy › Manage deployments › pencil › New version › Deploy**.
 
+## Phase 5: finishing touches (`manager/Polish.gs`)
+
+- **Every morning at 8** (a timer `setup()` installs), the client manager:
+  - emails a **shoot reminder** to each Booked (or Chatted) client whose shoot is tomorrow: when, where, length, balance due, and the `Reminder note` from Settings. Sent once; the date goes in the **Reminder sent** column.
+  - emails a **"gallery closes in a week"** reminder (once, logged in Galleries › Closing reminder sent).
+  - **closes expired galleries**: turns off link sharing on the photos and moves the folder to Drive › rojr client files › Galleries › Archive, then marks it Expired. Very big galleries may take two mornings.
+  - Set `Daily emails` to `No` in Settings to pause the reminder emails.
+- **Google Calendar**: each booking with a shoot date gets one event on hello@rojr.co's calendar ("Hold · …" while Chatted), updated when the date, time, length, location or name changes and removed when the booking is Declined or Archived. The event id is in the **Calendar event** column. `Calendar sync` = `No` in Settings turns it off.
+- **Email previews** (sidebar › Tools, or the buttons under This week on a phone): every email filled in with a sample client, with **Send a test to hello@rojr.co**.
+- **Waitlist** (sidebar › Tools): everyone who joined the minis list, and a "minis are open" email (heading, subject, message, button) with a live preview. Each person gets their own email; **Notified on** in the Waitlist tab records who was sent it, so a second send only goes to new signups unless "Also email people who were already emailed" is ticked. Duplicate and invalid addresses are skipped.
+
+### Updating to phase 5
+
+Client manager: replace `Code.gs`, `Galleries.gs`, `Index.html`, `appsscript.json` and `Emails.gs`; add a script file `Polish` (`manager/Polish.gs`). Run `setup` (adds the new columns and Settings rows, installs the 8 am timer; approve Calendar and timer permissions), then **Deploy › Manage deployments › pencil › New version › Deploy**. The inquiry script doesn't change.
+
 ## Project names
 
 Each booking (one row in Clients) can have a **Project** name, set in the client page's shoot panel or when adding a client. When set, it's the gallery title, the Drive gallery folder name, the contract heading and the name on cards and lists; the client's name still shows underneath. A returning client gets a new row (**+ New project for …** on their page copies the name and email), and the shoot panel links their other bookings.

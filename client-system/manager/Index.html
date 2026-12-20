@@ -106,6 +106,14 @@ table.list{width:100%;border-collapse:collapse;font-size:14px}
 .f input,.f select,.f textarea{width:100%;border:1.5px solid var(--line);background:var(--bone);border-radius:12px;padding:10px 12px;outline:none}
 .f input:focus,.f select:focus,.f textarea:focus{border-color:var(--ink)}
 .f textarea{min-height:120px;resize:vertical}
+.navsep{margin:18px 12px 4px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.egrid{display:grid;grid-template-columns:280px minmax(0,1fr);gap:16px;align-items:start}
+.elist{display:flex;flex-direction:column;gap:4px}
+.erow{all:unset;cursor:pointer;display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:12px}
+.erow:hover{background:var(--soft)}.erow.on{background:var(--card);box-shadow:inset 0 0 0 1.5px var(--ink)}
+.eframe{width:100%;height:720px;border:0;border-radius:14px;background:#ECE5D8;margin-bottom:10px}
+.epick{display:none}
+.tools-sm{display:none}
 fieldset:disabled input,fieldset:disabled select,fieldset:disabled textarea{opacity:.6}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .quote{white-space:pre-wrap;background:var(--bone);border-radius:12px;padding:12px;font-size:14px}
@@ -145,6 +153,11 @@ dialog h2{margin:0 0 14px;font-size:24px}
   .fab svg{width:26px;height:26px}
   .fab:active{transform:scale(.94)}
   .add-top{display:none}
+  .tabbar.none .lens{opacity:0}
+  .egrid{grid-template-columns:1fr}.elist{display:none}
+  .epick{display:block;width:100%;margin-bottom:12px;border:1.5px solid var(--line);background:var(--bone);border-radius:12px;padding:10px 12px}
+  .eframe{height:640px}
+  .tools-sm{display:flex;margin-top:18px}
   .hide-sm{display:none}
 }
 </style>
@@ -194,7 +207,7 @@ dialog h2{margin:0 0 14px;font-size:24px}
 const PIPE = ['New', 'Chatted', 'Booked', 'Shot', 'Editing', 'Delivered'];
 const SESSIONS = ['Portraits', 'Couples & engagements', 'Families', 'Brand & editorial', 'Models', 'Something else'];
 const HOURS = ['', '1', '1.5', '2', '2.5', '3', '3.5', '4', '5', '6', '8'];
-const S = { clients: [], contracts: {}, galleries: {}, settings: {}, today: '', view: 'week', id: null, q: '', mail: {} };
+const S = { previews: null, waitlist: null, pick: 'inquiry', clients: [], contracts: {}, galleries: {}, settings: {}, today: '', view: 'week', id: null, q: '', mail: {} };
 
 /* ---------- server calls ---------- */
 function run(fn, ...args) {
@@ -277,6 +290,9 @@ function renderNav() {
   items.forEach(([k, label, num]) => {
     nav.append(h('button', { 'aria-current': cur === k ? 'page' : null, onclick: () => go(k) }, label, h('span', { class: 'n' }, num)));
   });
+  nav.append(h('span', { class: 'navsep' }, 'Tools'));
+  [['waitlist', 'Waitlist'], ['emails', 'Email previews']].forEach(([k, label]) =>
+    nav.append(h('button', { 'aria-current': S.view === k ? 'page' : null, onclick: () => go(k) }, label, h('span', { class: 'n' }, k === 'waitlist' && S.waitlist ? S.waitlist.length : ''))));
   // The phone tab bar is built once, so its lens can slide between tabs.
   const bar = document.getElementById('tabbar');
   if (!bar.children.length) {
@@ -286,7 +302,9 @@ function renderNav() {
       bar.append(b);
     });
   }
-  bar.style.setProperty('--i', String(items.findIndex((x) => x[0] === cur)));
+  const at = items.findIndex((x) => x[0] === cur);
+  bar.style.setProperty('--i', String(Math.max(0, at)));
+  bar.classList.toggle('none', at < 0);
   bar.querySelectorAll('button').forEach((b) => b.setAttribute('aria-current', b.dataset.tab === cur ? 'page' : 'false'));
 }
 const TAB_ICON = {
@@ -297,8 +315,8 @@ const TAB_ICON = {
 function render() {
   renderNav();
   const m = document.getElementById('main');
-  if (S.view !== 'client') S.from = S.view;
-  m.replaceChildren(S.view === 'pipe' ? pipeline() : S.view === 'all' ? allClients() : S.view === 'client' ? clientPage() : week());
+  if (['week', 'pipe', 'all'].includes(S.view)) S.from = S.view;
+  m.replaceChildren(S.view === 'pipe' ? pipeline() : S.view === 'all' ? allClients() : S.view === 'client' ? clientPage() : S.view === 'emails' ? emailsPage() : S.view === 'waitlist' ? waitlistPage() : week());
 }
 function topBar(title, sub) {
   const input = h('input', { placeholder: 'Search clients', value: S.q, 'aria-label': 'Search clients' });
@@ -389,7 +407,8 @@ function week() {
       panel('needs a reply', w.reply, (c) => [c.session, waiting(c) === 0 ? 'Today' : waiting(c) + 'd', waiting(c) >= 2], 'All caught up.'),
       panel('shoots coming up', w.shoots, (c) => [[c.session, c.location].filter(Boolean).join(' · '), fd(c.shootDate, true) + (c.startTime ? ', ' + ft(c.startTime) : ''), days(S.today, c.shootDate) <= 1], 'No shoots in the next 7 days.'),
       panel('galleries due', w.galleries, (c) => [c.status + ' · shot ' + fd(c.shootDate), days(S.today, due(c)) < 0 ? -days(S.today, due(c)) + ' days late' : 'Due ' + fd(due(c)), days(S.today, due(c)) <= 7], 'Nothing due in the next 2 weeks.'),
-      panel('money to collect', w.money, (c) => [(c.depositPaid ? 'Balance' : 'Deposit and balance') + ' · shoot ' + fd(c.shootDate), money(sums(c).owed), days(S.today, c.shootDate) < 0], 'Nothing owed for this week.')));
+      panel('money to collect', w.money, (c) => [(c.depositPaid ? 'Balance' : 'Deposit and balance') + ' · shoot ' + fd(c.shootDate), money(sums(c).owed), days(S.today, c.shootDate) < 0], 'Nothing owed for this week.')),
+    h('div', { class: 'acts tools-sm' }, h('button', { class: 'btn sm', onclick: () => go('waitlist') }, 'Waitlist'), h('button', { class: 'btn sm', onclick: () => go('emails') }, 'Email previews')));
 }
 
 /* ---------- all clients ---------- */
@@ -433,7 +452,8 @@ function clientPage() {
   const acts = h('div', { class: 'acts' },
     c.email ? h('button', { class: 'btn rust sm', onclick: () => draft(c) }, 'Draft reply to ' + first) : null,
     h('button', { class: 'btn sm', onclick: () => newProject(c) }, '+ New project for ' + first),
-    c.shootDate ? h('a', { class: 'btn sm', href: calLink(c), target: '_blank', rel: 'noopener' }, 'Add to Calendar') : null,
+    c.shootDate && c.calendarId ? h('span', { class: 'paid', style: 'align-self:center;margin:0 6px' }, svg(ICON.check), 'In your calendar') : null,
+    c.shootDate && !c.calendarId ? h('a', { class: 'btn sm', href: calLink(c), target: '_blank', rel: 'noopener' }, 'Add to Calendar') : null,
     s.total && !c.depositPaid ? h('button', { class: 'btn sm', onclick: () => paid(c, 'deposit') }, 'Mark deposit paid') : null,
     s.total && !c.balancePaid ? h('button', { class: 'btn sm', onclick: () => paid(c, 'balance') }, c.depositPaid ? 'Mark balance paid' : 'Mark paid in full') : null);
 
@@ -526,6 +546,69 @@ function contractBox(c) {
       field(c, 'extraTerms', 'Additional terms for this client (optional)', 'textarea', 'Anything special agreed for this booking')));
   return h('section', { class: 'panel' }, h('h2', null, 'contract'), status, btns, det);
 }
+/* ---------- email previews ---------- */
+function emailsPage() {
+  const head = h('div', { class: 'top' }, h('div', null, h('h1', null, 'emails'), h('p', { class: 'sub' }, 'Every email the system sends, filled in with a sample client.')));
+  if (!S.previews) {
+    run('emailPreviews').then((list) => { S.previews = list; if (S.view === 'emails') render(); }).catch(fail);
+    return h('div', null, head, h('p', { class: 'loading' }, 'Building previews…'));
+  }
+  const e = S.previews.find((x) => x.key === S.pick) || S.previews[0];
+  const list = h('div', { class: 'elist' }, S.previews.map((x) => h('button', { class: 'erow' + (x.key === e.key ? ' on' : ''), onclick: () => { S.pick = x.key; render(); } }, h('strong', null, x.name), h('span', { class: 'note' }, x.when))));
+  const pickSm = h('select', { class: 'epick', 'aria-label': 'Email', onchange: (ev) => { S.pick = ev.target.value; render(); } }, S.previews.map((x) => h('option', { value: x.key, selected: x.key === e.key ? true : null }, x.name)));
+  const frame = h('iframe', { class: 'eframe', title: e.name, sandbox: '' }); frame.srcdoc = e.html;
+  return h('div', null, head, h('div', { class: 'egrid' }, list,
+    h('section', { class: 'panel' }, pickSm,
+      h('p', { style: 'margin:0 0 4px' }, h('span', { class: 'note' }, 'Subject: '), h('strong', null, e.subject)),
+      h('p', { class: 'note', style: 'margin:0 0 12px' }, 'Sent: ' + e.when),
+      h('div', { class: 'acts', style: 'margin:0 0 14px' }, h('button', { class: 'btn rust sm', onclick: () => { toast('Sending…'); run('sendTestEmail', e.key).then(() => toast('Test sent to hello@rojr.co')).catch(fail); } }, 'Send a test to hello@rojr.co')),
+      frame,
+      h('p', { class: 'note' }, 'Greetings, sign-offs and some wording come from the Settings tab in the Sheet; layout changes go through Claude.'))));
+}
+
+/* ---------- waitlist ---------- */
+function waitlistPage() {
+  const head = (sub) => h('div', { class: 'top' }, h('div', null, h('h1', null, 'waitlist'), h('p', { class: 'sub' }, sub)));
+  if (!S.waitlist) {
+    run('getWaitlist').then((l) => { S.waitlist = l; if (S.view === 'waitlist') render(); }).catch(fail);
+    return h('div', null, head('Mini session signups'), h('p', { class: 'loading' }, 'Loading…'));
+  }
+  const fresh = S.waitlist.filter((x) => !x.notified).length;
+  const m = S.minis || (S.minis = { heading: 'minis are open.', subject: 'Mini sessions are open', message: '', button: 'Book a mini session', link: 'https://www.rojr.co/book/' });
+  const inp = (key, label, type, ph) => {
+    const el = type === 'textarea' ? h('textarea', { id: 'm_' + key, placeholder: ph || '' }) : h('input', { id: 'm_' + key, placeholder: ph || '' });
+    el.value = m[key] || ''; el.addEventListener('input', () => { m[key] = el.value; });
+    return h('div', { class: 'f' }, h('label', { for: 'm_' + key }, label), el);
+  };
+  const all = h('input', { type: 'checkbox', id: 'm_all', style: 'width:20px;height:20px;accent-color:#A8432A' });
+  const frame = h('iframe', { class: 'eframe', title: 'Preview', sandbox: '' });
+  const preview = () => run('previewMinis', m).then((html) => { frame.srcdoc = html; }).catch(fail);
+  preview();
+  const table = S.waitlist.length ? h('table', { class: 'list' }, h('thead', null, h('tr', null, h('th', null, 'Email'), h('th', { class: 'hide-sm' }, 'Joined'), h('th', null, 'Emailed'))),
+    h('tbody', null, S.waitlist.map((x) => h('tr', null, h('td', null, x.email, x.note ? h('div', { class: 'note' }, x.note) : null), h('td', { class: 'hide-sm' }, fd(x.received)), h('td', null, x.notified ? fd(x.notified) : '—')))))
+    : h('p', { class: 'note' }, 'Nobody on the list yet. People join from the mini sessions card on the Book page.');
+  return h('div', null, head(S.waitlist.length + (S.waitlist.length === 1 ? ' person' : ' people') + ' · ' + fresh + ' not emailed yet'),
+    h('div', { class: 'grid' },
+      h('div', { class: 'stack' },
+        h('section', { class: 'panel' }, h('h2', null, 'minis are open email'),
+          inp('heading', 'Big heading', 'text'), inp('subject', 'Subject line', 'text'),
+          inp('message', 'Message (dates, place, length, photos, price)', 'textarea', 'When and where the minis are, how long each one is, how many photos, the price, and how to book. A blank line starts a new paragraph.'),
+          h('div', { class: 'two' }, inp('button', 'Button', 'text'), inp('link', 'Button link', 'text')),
+          h('label', { style: 'display:flex;gap:10px;align-items:center;margin:4px 0 12px;font-size:14px' }, all, 'Also email people who were already emailed'),
+          h('div', { class: 'acts' },
+            h('button', { class: 'btn sm', onclick: preview }, 'Update preview'),
+            h('button', { class: 'btn rust sm', onclick: () => {
+              const n = all.checked ? new Set(S.waitlist.map((x) => x.email.toLowerCase())).size : fresh;
+              if (!n) return toast('Everyone on the list has already been emailed.', true);
+              if (!m.message.trim()) return toast('Write the message first.', true);
+              if (!confirm('Send this to ' + n + ' ' + (n === 1 ? 'person' : 'people') + '? Each gets their own email.')) return;
+              toast('Sending…');
+              run('sendMinis', m, all.checked).then((sent) => run('getWaitlist').then((l) => { S.waitlist = l; render(); toast('Sent to ' + sent); })).catch(fail);
+            } }, 'Send to ' + fresh + ' ' + (fresh === 1 ? 'person' : 'people')))),
+        h('section', { class: 'panel' }, h('h2', null, 'preview'), frame)),
+      h('div', { class: 'stack' }, h('section', { class: 'panel' }, h('h2', null, 'people'), table))));
+}
+
 function galleryPanel(c, due, lateBy) {
   const g = S.galleries[c.id], first = (c.name || '').split(/\s+/)[0] || 'the client';
   const dueLine = due ? (['Shot', 'Editing'].includes(c.status) && lateBy <= 7

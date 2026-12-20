@@ -29,6 +29,8 @@ const COLUMNS = [
   'Business name', 'Address', 'People', 'Package', 'Locations', 'Travel fee', 'Discount', 'Discount amount', 'Licence', 'Extra terms', 'Invoice #',
   // A name for this booking, so a returning client's projects stay apart (gallery title, Drive folder, contract heading).
   'Project',
+  // Phase 5
+  'Reminder sent', 'Calendar event',
 ];
 
 // Field names the page uses, mapped to Sheet columns.
@@ -42,12 +44,13 @@ const FIELDS = {
   business: 'Business name', address: 'Address', people: 'People', package: 'Package', locations: 'Locations',
   travel: 'Travel fee', discountName: 'Discount', discountAmount: 'Discount amount', licence: 'Licence',
   extraTerms: 'Extra terms', invoice: 'Invoice #', project: 'Project',
+  reminderSent: 'Reminder sent', calendarId: 'Calendar event',
 };
 const EDITABLE = ['name', 'email', 'session', 'status', 'shootDate', 'notes', 'phone', 'instagram', 'pinterest',
   'startTime', 'hours', 'location', 'total', 'method', 'galleryLink', 'gallerySent', 'depositPaid', 'balancePaid',
   'business', 'address', 'people', 'package', 'locations', 'travel', 'discountName', 'discountAmount', 'licence', 'extraTerms', 'invoice', 'project'];
 const NUMBER_FIELDS = ['hours', 'total', 'deposit', 'travel', 'discountAmount', 'locations'];
-const DATE_FIELDS = ['received', 'shootDate', 'depositPaid', 'balancePaid', 'gallerySent', 'updated'];
+const DATE_FIELDS = ['received', 'shootDate', 'depositPaid', 'balancePaid', 'gallerySent', 'updated', 'reminderSent'];
 
 const DEFAULT_SETTINGS = [
   ['Base price', '200'],
@@ -78,9 +81,11 @@ function setup() {
   }
   const settings = ss.getSheetByName('Settings');
   const keys = settings.getDataRange().getValues().map((r) => String(r[0]));
-  DEFAULT_SETTINGS.forEach((r) => { if (keys.indexOf(r[0]) === -1) settings.appendRow(r); });
+  DEFAULT_SETTINGS.concat(POLISH_SETTINGS).forEach((r) => { if (keys.indexOf(r[0]) === -1) settings.appendRow(r); });
   contractsSheet_();
   galleriesSheet_();
+  waitlistSheet_();
+  installDailyTimer_();
   Logger.log('Client manager ready. Added columns: ' + (missing.join(', ') || 'none'));
 }
 
@@ -258,8 +263,10 @@ function withRow_(id, fn) {
     const r = values.findIndex((row, i) => i > 0 && String(row[idCol]) === String(id));
     if (r < 1) throw new Error('Client not found.');
     const row = toClient_(head, values[r]);
+    const before = Object.assign({}, row);
     const out = fn(row) || row;
     out.updated = fmt_(new Date());
+    try { out.calendarId = syncCalendar_(out, before); } catch (e) { console.error('calendar sync', e); }
     const line = values[r].slice();
     Object.keys(FIELDS).forEach((k) => {
       const i = head.indexOf(FIELDS[k]);
@@ -290,7 +297,7 @@ function toCell_(k, v) {
 
 function settings_() {
   const out = {};
-  DEFAULT_SETTINGS.forEach((r) => { out[r[0]] = r[1]; });
+  DEFAULT_SETTINGS.concat(POLISH_SETTINGS).forEach((r) => { out[r[0]] = r[1]; });
   book_().getSheetByName('Settings').getDataRange().getValues().slice(1)
     .forEach((r) => { if (r[0]) out[String(r[0])] = String(r[1]); });
   return out;

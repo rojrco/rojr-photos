@@ -10,7 +10,7 @@
  *    client to Delivered. The client's hearts (favourites) show up here.
  */
 
-const GALLERY_COLUMNS = ['Gallery ID', 'Client ID', 'Code', 'Folder ID', 'Created', 'Sent on', 'Expires on', 'Opened on', 'Photos', 'ZIP', 'Favourites', 'Status'];
+const GALLERY_COLUMNS = ['Gallery ID', 'Client ID', 'Code', 'Folder ID', 'Created', 'Sent on', 'Expires on', 'Opened on', 'Photos', 'ZIP', 'Favourites', 'Status', 'Closing reminder sent'];
 const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
 /** Makes the client's Drive folder and returns its link. */
@@ -152,6 +152,9 @@ function galleriesSheet_() {
     sh.getRange(1, 1, 1, GALLERY_COLUMNS.length).setFontWeight('bold');
     sh.setFrozenRows(1);
   }
+  const head = sh.getRange(1, 1, 1, Math.max(1, sh.getLastColumn())).getValues()[0].map(String);
+  const missing = GALLERY_COLUMNS.filter((c) => head.indexOf(c) === -1);
+  if (missing.length) sh.getRange(1, head.filter(Boolean).length + 1, 1, missing.length).setValues([missing]).setFontWeight('bold');
   return sh;
 }
 
@@ -163,6 +166,7 @@ function readGalleries_() {
     id: get(r, 'Gallery ID'), clientId: get(r, 'Client ID'), code: get(r, 'Code'), folderId: get(r, 'Folder ID'),
     created: get(r, 'Created'), sent: get(r, 'Sent on'), expires: get(r, 'Expires on'), opened: get(r, 'Opened on'),
     photos: get(r, 'Photos'), zip: get(r, 'ZIP'), favourites: get(r, 'Favourites'), status: get(r, 'Status'),
+    closingSent: head.indexOf('Closing reminder sent') > -1 ? get(r, 'Closing reminder sent') : '',
   }));
 }
 
