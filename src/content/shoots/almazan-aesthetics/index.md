@@ -3,7 +3,7 @@ title: "Almazan Aesthetics"
 summary: "Brand portraits for Marlenne of Almazan Aesthetics, made for International Women’s Day."
 tags: "brand / portraits"
 categories: ["Brands", "Portraits"]
-order: 3
+order: 4
 cover: "11-1Z4A2798.jpg"
 photos:
   - "03-1Z4A2628.jpg"

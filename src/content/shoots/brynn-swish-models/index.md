@@ -3,7 +3,7 @@ title: "Brynn · Swish Models"
 summary: "Studio portraits of Brynn at a Don’s Photo x Swish Studios event."
 tags: "model test / editorial"
 categories: ["Models", "Portraits"]
-order: 4
+order: 5
 cover: "01-1Z4A0243.jpg"
 featured: false
 ---

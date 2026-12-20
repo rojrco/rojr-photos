@@ -3,7 +3,7 @@ title: "Collide Band · Collide Conference"
 summary: "Portraits for the in-house band for Collide Conference, a young adult conference in Winnipeg, MB."
 tags: "portraits / band"
 categories: ["Portraits"]
-order: 2
+order: 3
 cover: "01-1Z4A3549.jpg"
 photos:
   - "01-1Z4A3549.jpg"
