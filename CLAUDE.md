@@ -48,13 +48,14 @@ For an About portrait, add the photo to a shoot folder (or a hidden shoot such a
 ## Search engines (SEO)
 - `Base.astro` sets the title, description, canonical link, share image (a page's own, otherwise the first featured shoot's cover) and, on the homepage, the business details as structured data (ProfessionalService in Winnipeg, Instagram and LinkedIn links).
 - `src/pages/sitemap.xml.ts` lists every public page and shoot (hidden shoots stay out); `src/pages/robots.txt.ts` points to it and keeps `/gallery/` (client galleries) out of search.
+- Google Search Console: property `rojr.co` (Domain type) under JR's Google account, sitemap `https://www.rojr.co/sitemap.xml` submitted Dec 19, 2026.
 - A shoot's `summary` is its search description; its story is the page's main text, so a few sentences naming the place and kind of shoot help it rank.
 
 ## Publishing
 
 - Pushing to `main` builds and deploys (`.github/workflows/deploy.yml`). Check the Actions tab if a deploy fails.
 - The site lives at https://www.rojr.co; rojr.co redirects there (custom domain `www.rojr.co` in Settings › Pages, `public/CNAME`). Base path is `/`. Always build links with `url()` from `src/lib/shoots.ts`, never hard-coded `/` paths, so a base path change stays easy.
-- DNS is at GoDaddy (GoDaddy nameservers ns47/ns48.domaincontrol.com): four A records on `@` to GitHub Pages (185.199.108-111.153), `www` CNAME to `rojrco.github.io`, Google Workspace MX `smtp.google.com` and SPF TXT. Never remove the Google records: they carry hello@rojr.co email. JR makes DNS changes in GoDaddy.
+- DNS is at GoDaddy (GoDaddy nameservers ns47/ns48.domaincontrol.com): four A records on `@` to GitHub Pages (185.199.108-111.153), `www` CNAME to `rojrco.github.io`, Google Workspace MX `smtp.google.com` and SPF TXT, DKIM TXT on `google._domainkey`, and a `google-site-verification=` TXT on `@` for Google Search Console. Never remove the Google records: they carry hello@rojr.co email and keep Search Console verified. JR makes DNS changes in GoDaddy.
 - Squarespace is cancelled; Google Workspace is billed directly by Google.
 
 ## Limits to watch
