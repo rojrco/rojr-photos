@@ -532,7 +532,11 @@ function galleryFolder(c) {
 }
 function publish(c, link) {
   toast('Reading the folder…');
-  run('publishGallery', c.id, link || '').then(() => galleryFor(c)).then(() => toast('Gallery published')).catch(fail);
+  run('publishGallery', c.id, link || '').then((g) => galleryFor(c).then(() => {
+    const o = g && g.order;
+    if (o && o.by === 'name') toast(o.missing + ' photo' + (o.missing === 1 ? ' has' : 's have') + ' no capture time yet, so the gallery is in file-name order. Try Refresh photos again in a few minutes.', true);
+    else toast('Gallery published, in the order the photos were taken');
+  })).catch(fail);
 }
 function sendGallery(c) {
   if (!confirm('Email the gallery to ' + c.email + ' and move ' + (c.name || 'this client') + ' to Delivered?')) return;

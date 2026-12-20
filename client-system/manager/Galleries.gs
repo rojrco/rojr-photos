@@ -52,7 +52,7 @@ function publishGallery(clientId, folderLink) {
     }
   }
   if (!photos.length) throw new Error('No JPG or PNG photos in that folder yet.');
-  photos.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+  const order = orderPhotos_(photos, folderId);
 
   // Viewable by anyone with the link, like a Lightroom shared album. The folder itself stays unlisted.
   const share = (item) => { try { item.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); } catch (e) { console.error('sharing', e); throw new Error('Google Workspace blocked link sharing. In admin.google.com › Apps › Drive › Sharing settings, allow sharing outside rojr.co.'); } };
@@ -70,7 +70,47 @@ function publishGallery(clientId, folderLink) {
   }
   if (!k || ['Folder', ''].indexOf(k.status) > -1) values.Status = 'Ready';
   setGallery_(clientId, values);
-  return galleryFor_(clientId);
+  return Object.assign(galleryFor_(clientId), { order: order });
+}
+
+/**
+ * Puts photos in the order they were taken, using the capture time Drive reads from
+ * each photo (camera EXIF). If any photo has no capture time (or Drive hasn't read it
+ * yet), falls back to file-name order for the whole gallery and says how many were missing.
+ */
+function orderPhotos_(photos, folderId) {
+  const byName = (a, b) => a.name.localeCompare(b.name, undefined, { numeric: true });
+  const times = captureTimes_(folderId);
+  photos.forEach((p) => { p.time = times[p.id] || ''; });
+  const missing = photos.filter((p) => !p.time).length;
+  if (!missing) {
+    photos.sort((a, b) => (a.time < b.time ? -1 : a.time > b.time ? 1 : byName(a, b)));
+    return { by: 'time' };
+  }
+  photos.sort(byName);
+  return { by: 'name', missing: missing };
+}
+
+/** Capture time per file id, via the Drive API (enabled in appsscript.json). Empty if unavailable. */
+function captureTimes_(folderId) {
+  const out = {};
+  if (typeof Drive === 'undefined' || !Drive.Files) return out;
+  try {
+    let token;
+    do {
+      const res = Drive.Files.list({
+        q: "'" + folderId + "' in parents and trashed = false",
+        fields: 'nextPageToken, files(id, imageMediaMetadata(time))',
+        pageSize: 1000,
+        pageToken: token,
+      });
+      (res.files || []).forEach((f) => { if (f.imageMediaMetadata && f.imageMediaMetadata.time) out[f.id] = f.imageMediaMetadata.time; });
+      token = res.nextPageToken;
+    } while (token);
+  } catch (e) {
+    console.error('capture times', e);
+  }
+  return out;
 }
 
 /** Emails the gallery, sets the expiry and moves the client to Delivered. */
