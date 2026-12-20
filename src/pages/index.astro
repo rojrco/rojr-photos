@@ -27,7 +27,7 @@ function button(h: (typeof hero)[number]) {
   return `<button class="ico" type="button" data-show="${h.i}" data-caption="${esc(h.caption)}" aria-label="${esc(h.label)}" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true">${icons[h.icon]}</svg></button>`;
 }
 ---
-<Base current="home">
+<Base current="home" description={`${site.name} is a Winnipeg photographer making portraits, model, couples, family and brand photos. ${site.tagline}.`}>
   <section class="hero" data-hero>
     <div class="hero-bg" aria-hidden="true">
       {hero.map((h) => (

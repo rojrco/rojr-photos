@@ -30,7 +30,7 @@ const meta = [
 ].filter(([, v]) => v);
 const all = [shoot.photos.find((p) => p.name === d.cover)!, ...gallery];
 ---
-<Base title={d.title} description={d.summary} current="work" image={og}>
+<Base title={d.title} description={d.summary} current="work" image={og} imageAlt={`${d.title}, photographed by JR Francisco in Winnipeg`}>
   <div class="wrap">
     <a class="back" href={url('work/')}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>All work</a>
     <div class="shoot-head">
@@ -44,7 +44,7 @@ const all = [shoot.photos.find((p) => p.name === d.cover)!, ...gallery];
     </div>
 
     <a href={largeOf(d.cover)} data-lb="0" aria-label={`Open photo 1 of ${all.length}`} class="opener-link" data-wipe>
-      <Image class="opener" src={shoot.coverImg} alt={`${d.title}, cover photo`} widths={[800, 1400, 2000]} sizes="100vw" loading="eager" fetchpriority="high" />
+      <Image class="opener" src={shoot.coverImg} alt={`${d.title}, photographed by JR Francisco`} widths={[800, 1400, 2000]} sizes="100vw" loading="eager" fetchpriority="high" />
     </a>
     <div class="gallery">
       {gallery.map((p, i) => {

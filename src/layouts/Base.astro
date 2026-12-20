@@ -2,24 +2,48 @@
 import '../styles/global.css';
 import Logo from '../components/Logo.astro';
 import site from '../data/site.json';
-import { url } from '../lib/shoots';
+import { getImage } from 'astro:assets';
+import { url, getShoots } from '../lib/shoots';
 
 interface Props {
   title?: string;
   description?: string;
   current?: 'home' | 'work' | 'about' | 'book';
   image?: string;
+  imageAlt?: string;
 }
-const { title, description = `${site.tagline}. Photography by ${site.name} in ${site.location}.`, current, image } = Astro.props;
-const fullTitle = title ? `${title} · ${site.name} Photography` : `${site.name} Photography · ${site.location}`;
+const { title, description = `${site.tagline}. Photography by ${site.name} in ${site.location}.`, current, image, imageAlt } = Astro.props;
+const fullTitle = title ? `${title} · ${site.name} Photography` : `${site.name} · Winnipeg Photographer for Portraits, Brands & Couples`;
 const canonical = new URL(Astro.url.pathname, Astro.site);
+// Share image: the page's own, otherwise the newest featured shoot's cover.
+const shoots = await getShoots();
+const lead = shoots.find((s) => s.data.featured) ?? shoots[0];
+const shareImage = new URL(image ?? (await getImage({ src: lead.coverImg, width: 1200, format: 'jpg' })).src, Astro.site);
+const shareAlt = imageAlt ?? `${lead.data.title}, photographed by ${site.name}`;
+// Business details search engines can read (shown as structured data, not on the page).
+const business = {
+  '@context': 'https://schema.org',
+  '@type': 'ProfessionalService',
+  '@id': new URL('/#business', Astro.site).href,
+  name: `${site.name} Photography`,
+  description: `${site.tagline}. Portrait, model, couples, family and brand photography in ${site.location}.`,
+  url: new URL(url(''), Astro.site).href,
+  email: site.email,
+  image: shareImage.href,
+  logo: new URL(url('email/logo.png'), Astro.site).href,
+  priceRange: '$$',
+  address: { '@type': 'PostalAddress', addressLocality: 'Winnipeg', addressRegion: 'MB', addressCountry: 'CA' },
+  areaServed: { '@type': 'City', name: 'Winnipeg' },
+  founder: { '@type': 'Person', name: site.name, jobTitle: 'Photographer' },
+  sameAs: [site.instagram, site.linkedin].filter(Boolean),
+};
 const nav = [
   { key: 'work', label: 'Work', href: url('work/') },
   { key: 'about', label: 'About', href: url('about/') },
 ];
 ---
 <!doctype html>
-<html lang="en">
+<html lang="en-CA">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -30,7 +54,14 @@ const nav = [
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
-    {image && <meta property="og:image" content={new URL(image, Astro.site)} />}
+    <meta property="og:url" content={canonical} />
+    <meta property="og:site_name" content={`${site.name} Photography`} />
+    <meta property="og:locale" content="en_CA" />
+    <meta property="og:image" content={shareImage} />
+    <meta property="og:image:alt" content={shareAlt} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="sitemap" href={url('sitemap.xml')} />
+    {current === 'home' && <script type="application/ld+json" set:html={JSON.stringify(business)} />}
     <meta name="theme-color" content="#ECE5D8" />
     <script is:inline>if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('motion');</script>
   </head>
