@@ -113,7 +113,10 @@ import { url } from '../lib/shoots';
         img.src = thumb(id, w, 0);
       }
       const download = (id: string) => 'https://drive.google.com/uc?export=download&id=' + encodeURIComponent(id);
-      type Photo = { id: string; name: string };
+      type Photo = { id: string; name: string; w?: number; h?: number };
+      const ratio = new Map<string, number>();     // width ÷ height per photo; 1.5 until known
+      const ar = (p: Photo) => ratio.get(p.id) || (p.w && p.h ? p.w / p.h : 1.5);
+      let figs: { p: Photo; el: HTMLElement }[] = [];
       let photos: Photo[] = [], favs = new Set<string>(), tab = 'all', idx = 0, live = false;
 
       function missing(text?: string) { $('[data-title]').textContent = 'gallery not found'; if (text) $('[data-missing-text]').textContent = text; $('[data-missing]').hidden = false; }
@@ -132,10 +135,13 @@ import { url } from '../lib/shoots';
         $('[data-count-all]').textContent = String(photos.length);
         $('[data-count-fav]').textContent = String(favs.size);
         $('[data-empty]').hidden = !(tab === 'fav' && !list.length);
-        $('[data-grid]').replaceChildren(...list.map((p) => {
+        figs = list.map((p) => {
           const fig = document.createElement('figure');
           const open = document.createElement('button'); open.type = 'button'; open.className = 'gl-open'; open.setAttribute('aria-label', 'View ' + p.name);
           const img = document.createElement('img'); img.alt = ''; img.dataset.id = p.id;
+          img.addEventListener('load', () => {
+            if (!(p.w && p.h) && img.naturalWidth && !ratio.has(p.id)) { ratio.set(p.id, img.naturalWidth / img.naturalHeight); relayout(); }
+          });
           open.append(img); open.addEventListener('click', () => {
             if (fig.classList.contains('err')) { fig.classList.remove('err'); load(img, p.id, 900); return; }
             view(photos.indexOf(p));
@@ -146,10 +152,43 @@ import { url } from '../lib/shoots';
             h.addEventListener('click', () => toggle(p.id));
             fig.append(h);
           }
-          return fig;
-        }));
-        document.querySelectorAll('.gl-grid figure').forEach((f) => seen.observe(f));
+          return { p, el: fig };
+        });
+        layout();
+        figs.forEach((f) => seen.observe(f.el));
       }
+
+      /** Justified rows, left to right: each full row stretches to the page width, nothing is cropped. */
+      function layout() {
+        const grid = $('[data-grid]');
+        const W = grid.clientWidth || window.innerWidth;
+        const gap = W < 640 ? 6 : 12;
+        const target = W < 640 ? 150 : W < 1000 ? 230 : 300;
+        const rows: HTMLElement[] = [];
+        let row: typeof figs = [], sum = 0;
+        const flush = (full: boolean) => {
+          if (!row.length) return;
+          const h = full ? (W - gap * (row.length - 1)) / sum : target;
+          const div = document.createElement('div'); div.className = 'gl-row'; div.style.height = h + 'px'; div.style.gap = gap + 'px';
+          row.forEach((f) => {
+            const a = ar(f.p);
+            f.el.style.flex = full ? a + ' 1 0' : '0 0 ' + a * h + 'px';
+            div.append(f.el);
+          });
+          rows.push(div); row = []; sum = 0;
+        };
+        figs.forEach((f) => {
+          row.push(f); sum += ar(f.p);
+          if (sum * target + gap * (row.length - 1) >= W) flush(true);
+        });
+        flush(false);
+        grid.style.setProperty('--gap', gap + 'px');
+        grid.replaceChildren(...rows);
+      }
+      let raf = 0;
+      function relayout() { cancelAnimationFrame(raf); raf = requestAnimationFrame(layout); }
+      let lastW = 0;
+      window.addEventListener('resize', () => { const w = $('[data-grid]').clientWidth; if (w !== lastW) { lastW = w; relayout(); } });
 
       function toggle(id: string) {
         const on = !favs.has(id);
@@ -242,14 +281,15 @@ import { url } from '../lib/shoots';
   .gl-tip svg { flex: 0 0 18px; margin-top: 2px; color: var(--accent); }
   .gl-vmid { display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; }
   .gl-vtip { font-size: 12px; color: #BFB4A2; }
-  .gl-grid { columns: 3 320px; column-gap: 14px; }
-  .gl-grid figure { position: relative; margin: 0 0 14px; break-inside: avoid; border-radius: 16px; overflow: hidden; background: var(--surface); }
-  .gl-grid figure:not(.in) .gl-open { aspect-ratio: 3 / 2; }
-  .gl-grid figure img { opacity: 0; transition: opacity .4s; }
+  .gl-grid { display: flex; flex-direction: column; gap: var(--gap, 12px); }
+  .gl-row { display: flex; }
+  .gl-grid figure { position: relative; margin: 0; min-width: 0; height: 100%; border-radius: 12px; overflow: hidden; background: var(--surface); }
+  .gl-grid .gl-open { height: 100%; }
+  .gl-grid figure img { width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .4s; }
   .gl-grid figure.in img { opacity: 1; }
   .gl-grid figure.err .gl-open::after { content: "Couldn’t load. Tap to try again."; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 14px; color: var(--muted); }
   .gl-open { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; }
-  .gl-open img { display: block; width: 100%; height: auto; }
+  .gl-open img { display: block; }
   .gl-heart { position: absolute; right: 12px; bottom: 12px; width: 42px; height: 42px; border-radius: 999px; border: 0; background: rgba(236,229,216,.92); color: var(--fg); display: flex; align-items: center; justify-content: center; cursor: pointer; }
   .gl-heart svg { fill: none; }
   .gl-heart.on { background: var(--accent); color: var(--on-accent); }
@@ -268,8 +308,8 @@ import { url } from '../lib/shoots';
   .gl-stage img { flex: 1; min-width: 0; max-height: 100%; height: 100%; object-fit: contain; }
   .gl-foot { text-align: center; padding: 0 20px 48px; font-size: 13px; color: var(--muted); line-height: 1.7; }
   @media (max-width: 640px) {
-    .gl-grid { columns: 2; column-gap: 8px; } .gl-grid figure { margin-bottom: 8px; border-radius: 10px; }
-    .gl-heart { width: 36px; height: 36px; right: 8px; bottom: 8px; } .gl-hint { display: none; }
+    .gl-grid figure { border-radius: 8px; }
+    .gl-heart { width: 30px; height: 30px; right: 6px; bottom: 6px; } .gl-heart svg { width: 16px; height: 16px; } .gl-hint { display: none; }
     .gl-top .gl-zip { height: 40px; padding: 0 14px; font-size: 13px; gap: 6px; } .gl-top .gl-zip svg { width: 16px; height: 16px; } .gl-logo svg { height: 34px; } .gl-nav { display: none; } .gl-stage { padding: 0 0 12px; }
   }
 </style>

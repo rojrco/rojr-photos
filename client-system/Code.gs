@@ -255,7 +255,7 @@ function galleryJson_(code) {
     session: client.session || '',
     date: client.shootDate || '',
     expires: g.expires,
-    photos: JSON.parse(g.photos || '[]').map((p) => ({ id: p[0], name: p[1] })),
+    photos: JSON.parse(g.photos || '[]').map((p) => ({ id: p[0], name: p[1], w: p[2] || 0, h: p[3] || 0 })),
     zip: zip ? { id: zip[0], name: zip[1], size: zip[2] } : null,
     favourites: JSON.parse(g.favourites || '[]'),
   });

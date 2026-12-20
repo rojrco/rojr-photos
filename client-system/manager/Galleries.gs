@@ -61,7 +61,7 @@ function publishGallery(clientId, folderLink) {
 
   const values = {
     'Folder ID': folderId,
-    Photos: JSON.stringify(photos.map((p) => [p.id, p.name])),
+    Photos: JSON.stringify(photos.map((p) => (p.w && p.h ? [p.id, p.name, p.w, p.h] : [p.id, p.name]))),
     ZIP: zip ? JSON.stringify([zip.id, zip.name, zip.size]) : '',
   };
   if (!k || !k.code) {
@@ -80,8 +80,8 @@ function publishGallery(clientId, folderLink) {
  */
 function orderPhotos_(photos, folderId) {
   const byName = (a, b) => a.name.localeCompare(b.name, undefined, { numeric: true });
-  const times = captureTimes_(folderId);
-  photos.forEach((p) => { p.time = times[p.id] || ''; });
+  const meta = photoMeta_(folderId);
+  photos.forEach((p) => { const m = meta[p.id] || {}; p.time = m.time || ''; p.w = m.w || 0; p.h = m.h || 0; });
   const missing = photos.filter((p) => !p.time).length;
   if (!missing) {
     photos.sort((a, b) => (a.time < b.time ? -1 : a.time > b.time ? 1 : byName(a, b)));
@@ -91,8 +91,8 @@ function orderPhotos_(photos, folderId) {
   return { by: 'name', missing: missing };
 }
 
-/** Capture time per file id, via the Drive API (enabled in appsscript.json). Empty if unavailable. */
-function captureTimes_(folderId) {
+/** Capture time and pixel size per file id, via the Drive API (enabled in appsscript.json). Empty if unavailable. */
+function photoMeta_(folderId) {
   const out = {};
   if (typeof Drive === 'undefined' || !Drive.Files) return out;
   try {
@@ -100,15 +100,20 @@ function captureTimes_(folderId) {
     do {
       const res = Drive.Files.list({
         q: "'" + folderId + "' in parents and trashed = false",
-        fields: 'nextPageToken, files(id, imageMediaMetadata(time))',
+        fields: 'nextPageToken, files(id, imageMediaMetadata(time, width, height, rotation))',
         pageSize: 1000,
         pageToken: token,
       });
-      (res.files || []).forEach((f) => { if (f.imageMediaMetadata && f.imageMediaMetadata.time) out[f.id] = f.imageMediaMetadata.time; });
+      (res.files || []).forEach((f) => {
+        const m = f.imageMediaMetadata;
+        if (!m) return;
+        const turned = m.rotation === 1 || m.rotation === 3;   // 90° or 270°: width and height swap
+        out[f.id] = { time: m.time || '', w: (turned ? m.height : m.width) || 0, h: (turned ? m.width : m.height) || 0 };
+      });
       token = res.nextPageToken;
     } while (token);
   } catch (e) {
-    console.error('capture times', e);
+    console.error('photo details', e);
   }
   return out;
 }
