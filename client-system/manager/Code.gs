@@ -42,7 +42,7 @@ const FIELDS = {
   extraTerms: 'Extra terms', invoice: 'Invoice #',
 };
 const EDITABLE = ['name', 'email', 'session', 'status', 'shootDate', 'notes', 'phone', 'instagram', 'pinterest',
-  'startTime', 'hours', 'location', 'total', 'method', 'galleryLink', 'depositPaid', 'balancePaid',
+  'startTime', 'hours', 'location', 'total', 'method', 'galleryLink', 'gallerySent', 'depositPaid', 'balancePaid',
   'business', 'address', 'people', 'package', 'locations', 'travel', 'discountName', 'discountAmount', 'licence', 'extraTerms', 'invoice'];
 const NUMBER_FIELDS = ['hours', 'total', 'deposit', 'travel', 'discountAmount', 'locations'];
 const DATE_FIELDS = ['received', 'shootDate', 'depositPaid', 'balancePaid', 'gallerySent', 'updated'];
@@ -76,6 +76,7 @@ function setup() {
   const keys = settings.getDataRange().getValues().map((r) => String(r[0]));
   DEFAULT_SETTINGS.forEach((r) => { if (keys.indexOf(r[0]) === -1) settings.appendRow(r); });
   contractsSheet_();
+  galleriesSheet_();
   Logger.log('Client manager ready. Added columns: ' + (missing.join(', ') || 'none'));
 }
 
@@ -94,6 +95,7 @@ function getData() {
   return {
     clients: readClients_(),
     contracts: contractSummaries_(),
+    galleries: gallerySummaries_(),
     settings: settings_(),
     sheetUrl: ss.getUrl(),
     today: fmt_(new Date()),

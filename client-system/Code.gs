@@ -10,6 +10,9 @@
  * private code (doGet ?contract=) and posts the client's acceptance here, which
  * saves a signed PDF to Drive and emails it to the client and JR.
  *
+ * Phase 4 adds galleries: rojr.co/gallery reads a gallery by its code (doGet
+ * ?gallery=) and posts the client's favourites here (kind=fav).
+ *
  * Install: see README.md in this folder. Run setup() once, then deploy as a web app.
  */
 
@@ -71,6 +74,8 @@ function setup() {
 
 /** The contract page asks for a contract here (?contract=<code>). Otherwise a quick check that the web app is live. */
 function doGet(e) {
+  const gcode = String((e && e.parameter && e.parameter.gallery) || '');
+  if (gcode) return galleryJson_(gcode);
   const code = String((e && e.parameter && e.parameter.contract) || '');
   if (!code) return ContentService.createTextOutput('rojr inquiries are running.');
   if (!/^[a-f0-9]{16}$/.test(code)) return json_({ ok: false });
@@ -84,6 +89,7 @@ function doPost(e) {
   const p = (e && e.parameter) || {};
   try {
     if (p.kind === 'accept') return handleAccept_(p);
+    if (p.kind === 'fav') return handleFavourite_(p);
     if (p.website) return ok_();                                   // honeypot filled in: a bot
     if (Number(p.t || 0) < CONFIG.minFillMs) return ok_();          // filled too fast: a bot
     const email = clean_(p.email, 200).toLowerCase();
@@ -230,6 +236,77 @@ function setContractRow_(row, values) {
 }
 
 function settingsSheet_() { return sheet_('Settings'); }
+
+/* ---------- galleries (phase 4) ---------- */
+
+function galleryJson_(code) {
+  if (!/^[a-f0-9]{20}$/.test(code)) return json_({ ok: false });
+  const g = findGallery_(code);
+  if (!g || ['Ready', 'Sent'].indexOf(g.status) === -1) return json_({ ok: false });
+  const today = Utilities.formatDate(new Date(), 'America/Winnipeg', 'yyyy-MM-dd');
+  if (g.expires && g.expires < today) return json_({ ok: false, expired: true, expires: g.expires });
+  if (g.status === 'Sent' && !g.opened) setGalleryRow_(g.row, { 'Opened on': new Date() });
+  const client = findClient_(g.clientId) || {};
+  const zip = g.zip ? JSON.parse(g.zip) : null;
+  return json_({
+    ok: true,
+    preview: g.status !== 'Sent',
+    title: client.name || 'Your gallery',
+    session: client.session || '',
+    date: client.shootDate || '',
+    expires: g.expires,
+    photos: JSON.parse(g.photos || '[]').map((p) => ({ id: p[0], name: p[1] })),
+    zip: zip ? { id: zip[0], name: zip[1], size: zip[2] } : null,
+    favourites: JSON.parse(g.favourites || '[]'),
+  });
+}
+
+/** A heart on a photo, from the gallery page. Only photos in that gallery count. */
+function handleFavourite_(p) {
+  const code = String(p.code || ''), id = String(p.id || '');
+  if (!/^[a-f0-9]{20}$/.test(code) || !/^[\w-]{10,80}$/.test(id)) return json_({ ok: false });
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const g = findGallery_(code);
+    if (!g || g.status !== 'Sent') return json_({ ok: false });
+    const ids = JSON.parse(g.photos || '[]').map((x) => x[0]);
+    if (ids.indexOf(id) === -1) return json_({ ok: false });
+    const favs = JSON.parse(g.favourites || '[]').filter((x) => ids.indexOf(x) > -1 && x !== id);
+    if (p.on === '1') favs.push(id);
+    setGalleryRow_(g.row, { Favourites: JSON.stringify(favs) });
+    return json_({ ok: true, favourites: favs });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function findGallery_(code) {
+  const sh = sheet_('Galleries');
+  if (!sh) return null;
+  const rows = sh.getDataRange().getValues();
+  const head = rows[0].map(String);
+  const i = rows.findIndex((r, n) => n > 0 && String(r[head.indexOf('Code')]) === code);
+  if (i < 1) return null;
+  const get = (n) => { const v = rows[i][head.indexOf(n)]; return v instanceof Date ? Utilities.formatDate(v, 'America/Winnipeg', 'yyyy-MM-dd') : String(v == null ? '' : v); };
+  return { row: i + 1, clientId: get('Client ID'), status: get('Status'), expires: get('Expires on'), opened: get('Opened on'), photos: get('Photos'), zip: get('ZIP'), favourites: get('Favourites') };
+}
+
+function setGalleryRow_(row, values) {
+  const sh = sheet_('Galleries');
+  const head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String);
+  Object.keys(values).forEach((k) => sh.getRange(row, head.indexOf(k) + 1).setValue(values[k]));
+}
+
+/** Name, session and shoot date for a gallery's heading. */
+function findClient_(id) {
+  const rows = sheet_('Clients').getDataRange().getValues();
+  const head = rows[0].map(String);
+  const r = rows.find((x, n) => n > 0 && String(x[head.indexOf('ID')]) === id);
+  if (!r) return null;
+  const d = r[head.indexOf('Shoot date')];
+  return { name: String(r[head.indexOf('Name')] || ''), session: String(r[head.indexOf('Session')] || ''), shootDate: d instanceof Date ? Utilities.formatDate(d, 'America/Winnipeg', 'yyyy-MM-dd') : String(d || '') };
+}
 
 /* ---------- helpers ---------- */
 

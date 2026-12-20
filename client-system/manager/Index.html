@@ -179,7 +179,7 @@ dialog h2{margin:0 0 14px;font-size:24px}
 const PIPE = ['New', 'Chatted', 'Booked', 'Shot', 'Editing', 'Delivered'];
 const SESSIONS = ['Portraits', 'Couples & engagements', 'Families', 'Brand & editorial', 'Models', 'Something else'];
 const HOURS = ['', '1', '1.5', '2', '2.5', '3', '3.5', '4', '5', '6', '8'];
-const S = { clients: [], contracts: {}, settings: {}, today: '', view: 'week', id: null, q: '', mail: {} };
+const S = { clients: [], contracts: {}, galleries: {}, settings: {}, today: '', view: 'week', id: null, q: '', mail: {} };
 
 /* ---------- server calls ---------- */
 function run(fn, ...args) {
@@ -301,6 +301,8 @@ function cardFor(c) {
     if (s.owed) kids.push(h('span', { class: 'flag' }, money(s.owed) + ' still owed'));
   } else {
     kids.push(h('span', { class: 'm' }, c.session + (c.gallerySent ? ' · sent ' + fd(c.gallerySent) : '')));
+    const g = S.galleries[c.id];
+    if (g && g.status === 'Sent') kids.push(h('span', { class: 'm' }, (g.opened ? 'Opened' : 'Not opened yet') + (g.favourites.length ? ' · ' + g.favourites.length + ' favourite' + (g.favourites.length === 1 ? '' : 's') : '')));
     if (s.owed) kids.push(h('span', { class: 'flag' }, money(s.owed) + ' still owed'));
   }
   const card = h('button', { class: 'card' + (c.status === 'Delivered' ? ' done' : ''), 'data-status': c.status, draggable: 'true', onclick: () => go('client', c.id) }, kids);
@@ -418,13 +420,7 @@ function clientPage() {
     field(c, 'location', 'Location', 'text', c.locationIdea || 'Assiniboine Park'));
 
   const lateBy = g ? days(S.today, g) : null;
-  const galleryBox = h('section', { class: 'panel' }, h('h2', null, 'gallery'),
-    g ? (['Shot', 'Editing'].includes(c.status) && lateBy <= 7
-      ? h('p', { class: 'warn' }, lateBy < 0 ? 'Gallery is ' + -lateBy + ' days past due (' + fd(g) + ').' : lateBy === 0 ? 'Gallery is due today.' : 'Gallery due in ' + lateBy + ' day' + (lateBy === 1 ? '' : 's') + ', ' + fd(g) + '.')
-      : h('p', { class: 'note' }, 'Due ' + fd(g, true) + ', ' + S.settings['Gallery weeks'] + ' weeks after the shoot.'))
-      : h('p', { class: 'note' }, 'The due date appears once the shoot date is set.'),
-    field(c, 'galleryLink', 'Gallery link', 'url', 'Lightroom or Drive link for now'),
-    c.galleryLink ? h('a', { class: 'btn sm', href: c.galleryLink, target: '_blank', rel: 'noopener' }, 'Open gallery') : null);
+  const galleryBox = galleryPanel(c, g, lateBy);
 
   const mail = S.mail[c.email];
   const mailBox = h('section', { class: 'panel' }, h('h2', null, 'emails'),
@@ -483,6 +479,55 @@ function contractBox(c) {
       field(c, 'package', 'Package description (optional)', 'textarea', 'A paragraph about what this shoot includes, e.g. for brand packages'),
       field(c, 'extraTerms', 'Additional terms for this client (optional)', 'textarea', 'Anything special agreed for this booking')));
   return h('section', { class: 'panel' }, h('h2', null, 'contract'), status, btns, det);
+}
+function galleryPanel(c, due, lateBy) {
+  const g = S.galleries[c.id], first = (c.name || '').split(/\s+/)[0] || 'the client';
+  const dueLine = due ? (['Shot', 'Editing'].includes(c.status) && lateBy <= 7
+    ? h('p', { class: 'warn' }, lateBy < 0 ? 'Gallery is ' + -lateBy + ' days past due (' + fd(due) + ').' : lateBy === 0 ? 'Gallery is due today.' : 'Gallery due in ' + lateBy + ' day' + (lateBy === 1 ? '' : 's') + ', ' + fd(due) + '.')
+    : !g || g.status !== 'Sent' ? h('p', { class: 'note' }, 'Due ' + fd(due, true) + ', ' + S.settings['Gallery weeks'] + ' weeks after the shoot.') : null)
+    : h('p', { class: 'note' }, 'The due date appears once the shoot date is set.');
+  const linkIn = h('input', { id: 'f_folder', type: 'url', placeholder: 'https://drive.google.com/drive/folders/…' });
+  let state, btns;
+  if (!g || (!g.folder && !g.link)) {
+    state = h('p', { class: 'note' }, 'Make the Drive folder, export the edited JPGs from Lightroom into it (plus one ZIP of them), then publish.');
+    btns = [h('button', { class: 'btn rust sm', onclick: () => galleryFolder(c) }, 'Make Drive folder')];
+  } else if (g.status === 'Folder') {
+    state = h('p', { class: 'note' }, 'Folder ready. Export the photos and the ZIP into it, then publish.');
+    btns = [h('a', { class: 'btn sm', href: g.folder, target: '_blank', rel: 'noopener' }, 'Open Drive folder'), h('button', { class: 'btn rust sm', onclick: () => publish(c) }, 'Publish gallery')];
+  } else {
+    const facts = g.count + ' photo' + (g.count === 1 ? '' : 's') + (g.zip ? ' · ZIP ready' : ' · no ZIP in the folder');
+    state = g.status === 'Sent'
+      ? h('p', null, h('strong', null, 'Sent ' + fd(g.sent)), h('span', { class: 'note' }, ' · ' + (g.opened ? 'opened ' + fd(g.opened) : 'not opened yet') + ' · available until ' + fd(g.expires) + ' · ' + facts))
+      : h('p', null, h('strong', null, 'Published'), h('span', { class: 'note' }, ' · ' + facts + '. Preview it, then send.'));
+    btns = [
+      g.status !== 'Sent' ? h('button', { class: 'btn rust sm', onclick: () => sendGallery(c) }, 'Send gallery to ' + first) : null,
+      h('a', { class: 'btn sm', href: g.link, target: '_blank', rel: 'noopener' }, g.status === 'Sent' ? 'View gallery' : 'Preview'),
+      g.status === 'Sent' ? h('button', { class: 'btn sm', onclick: () => copy(g.link) }, 'Copy link') : null,
+      h('a', { class: 'btn sm', href: g.folder, target: '_blank', rel: 'noopener' }, 'Drive folder'),
+      h('button', { class: 'btn sm', onclick: () => publish(c) }, 'Refresh photos')];
+  }
+  const favs = g && g.favourites && g.favourites.length ? h('div', { style: 'margin-top:8px' },
+    h('p', { style: 'margin:0 0 6px;font-weight:600' }, '♥ ' + g.favourites.length + ' favourite' + (g.favourites.length === 1 ? '' : 's')),
+    h('p', { class: 'quote', style: 'margin:0 0 8px' }, g.favourites.join(', ')),
+    h('button', { class: 'btn sm', onclick: () => copy(g.favourites.map((n) => n.replace(/\.[^.]+$/, '')).join(', ')) }, 'Copy file names for Lightroom')) : null;
+  const manual = !g || g.status === 'Folder' ? h('details', { style: 'margin-top:10px' }, h('summary', { style: 'cursor:pointer;font-size:13px;color:var(--muted)' }, 'Use a folder you already have'),
+    h('div', { class: 'f', style: 'margin-top:10px' }, h('label', { for: 'f_folder' }, 'Drive folder link'), linkIn),
+    h('button', { class: 'btn sm', onclick: () => publish(c, linkIn.value) }, 'Publish from this folder')) : null;
+  return h('section', { class: 'panel' }, h('h2', null, 'gallery'), dueLine, state, h('div', { class: 'acts', style: 'margin:4px 0 4px' }, btns), favs, manual);
+}
+function galleryFor(c, then) { return run('getData').then((d) => { Object.assign(S, { clients: d.clients, contracts: d.contracts || {}, galleries: d.galleries || {} }); render(); if (then) then(); }); }
+function galleryFolder(c) {
+  const win = window.open('', '_blank');
+  run('makeGalleryFolder', c.id).then((r) => { if (win) win.location = r.url; return galleryFor(c); }).then(() => toast('Drive folder ready')).catch((e) => { if (win) win.close(); fail(e); });
+}
+function publish(c, link) {
+  toast('Reading the folder…');
+  run('publishGallery', c.id, link || '').then(() => galleryFor(c)).then(() => toast('Gallery published')).catch(fail);
+}
+function sendGallery(c) {
+  if (!confirm('Email the gallery to ' + c.email + ' and move ' + (c.name || 'this client') + ' to Delivered?')) return;
+  toast('Sending…');
+  run('sendGallery', c.id).then(() => galleryFor(c)).then(() => toast('Gallery sent')).catch(fail);
 }
 function makeContract(c, again) {
   if (again && !confirm('Make a new version with the latest details? The old link stops working.')) return;
@@ -565,7 +610,7 @@ document.getElementById('addDlg').addEventListener('close', () => {
 
 /* ---------- start ---------- */
 run('getData').then((d) => {
-  Object.assign(S, { clients: d.clients, contracts: d.contracts || {}, settings: d.settings, today: d.today });
+  Object.assign(S, { clients: d.clients, contracts: d.contracts || {}, galleries: d.galleries || {}, settings: d.settings, today: d.today });
   document.getElementById('sheetLink').href = d.sheetUrl;
   render();
 }).catch((e) => { document.getElementById('main').replaceChildren(h('p', { class: 'warn' }, 'Could not load clients: ' + ((e && e.message) || e))); });

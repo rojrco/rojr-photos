@@ -65,6 +65,21 @@ Client manager (Sheet › Extensions › Apps Script):
 2. Run `setup` (adds the contract columns, Settings rows and the Contracts tab; approve sending email and Drive).
 3. **Deploy › Manage deployments › pencil › Version: New version › Deploy** (same URL).
 
+## Phase 4: client galleries
+
+- **Make Drive folder** (client page › gallery) creates Drive › rojr client files › Galleries › <client, shoot date> and opens it. Export the edited JPGs from Lightroom into it, plus one ZIP of them (the Google Drive desktop app makes this a normal folder on the Mac). A folder that already exists can be used instead: paste its link.
+- **Publish gallery** (`manager/Galleries.gs`) lists the JPG/PNG photos (in file-name order) and the largest ZIP, turns on "anyone with the link can view" for them, and saves the list with a private 20-character code in a new **Galleries** tab. **Preview** opens `www.rojr.co/gallery/?g=<code>` (hearts are off until it's sent). **Refresh photos** picks up files added or removed later.
+- **Send gallery** emails the client (cover photo, "View your gallery", expiry), sets **Expires on** to today + `Gallery months` (3), and moves the client to Delivered.
+- The gallery page (`src/pages/gallery.astro`) loads photos from Google Drive: web-size previews in the grid and viewer, full size for each Download, and the ZIP for Download all. Hearts post back to the inquiry script and show as favourites on the client page, with a button to copy the file names for a Lightroom search.
+- After the expiry date the page says the gallery has closed. The files stay in Drive until you delete or archive them.
+- If publishing says link sharing is blocked: admin.google.com › Apps › Google Workspace › Drive and Docs › Sharing settings › allow sharing outside rojr.co.
+
+### Updating to phase 4
+
+Inquiry script: replace `Code.gs` and `Emails.gs`, then **Deploy › Manage deployments › pencil › New version › Deploy**.
+
+Client manager: replace `Code.gs`, `Index.html` and `Emails.gs`; add a script file `Galleries` (`manager/Galleries.gs`). Run `setup` (adds the Galleries tab), then **Deploy › Manage deployments › pencil › New version › Deploy**.
+
 ## Changing it later
 
 - Email wording and prices: edit the **Settings** tab in the "rojr clients" Sheet. `{first_name}` and `{session}` fill in automatically. No code change needed.

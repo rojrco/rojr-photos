@@ -1,0 +1,227 @@
+---
+// Private client gallery: rojr.co/gallery/?g=<code>. Holds no client data itself;
+// it asks JR's Apps Script for the gallery by its code. Photos load from Google Drive.
+import '../styles/global.css';
+import Logo from '../components/Logo.astro';
+import site from '../data/site.json';
+import { url } from '../lib/shoots';
+---
+<!doctype html>
+<html lang="en-CA">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Your gallery · {site.name} Photography</title>
+    <link rel="icon" href={url('favicon.svg')} type="image/svg+xml" />
+    <meta name="theme-color" content="#1C1A17" />
+  </head>
+  <body class="gl" data-endpoint={site.formEndpoint}>
+    <header class="gl-hero">
+      <img class="gl-cover" alt="" data-cover hidden />
+      <div class="gl-shade"></div>
+      <div class="gl-in gl-top">
+        <a class="gl-logo" href={url('')} aria-label={`${site.name}, home`}><Logo /></a>
+        <a class="gl-zip" href="#" data-zip hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 20h14" /></svg>Download all</a>
+      </div>
+      <div class="gl-in gl-head">
+        <span class="gl-kicker">Your gallery</span>
+        <h1 data-title>loading…</h1>
+        <p data-meta></p>
+      </div>
+    </header>
+
+    <main class="gl-in gl-main" data-body hidden>
+      <p class="gl-note" data-preview hidden>Preview: this gallery hasn't been sent yet. Hearts are turned off until it is.</p>
+      <div class="gl-bar">
+        <div class="gl-tabs" role="tablist" aria-label="Show">
+          <button role="tab" aria-selected="true" data-tab="all">All <span data-count-all></span></button>
+          <button role="tab" aria-selected="false" data-tab="fav">Favourites <span data-count-fav>0</span></button>
+        </div>
+        <p class="gl-hint">Tap a photo to view it full size. Tap the heart to save a favourite.</p>
+      </div>
+      <div class="gl-grid" data-grid></div>
+      <p class="gl-empty" data-empty hidden>No favourites yet. Tap the heart on any photo to add it here.</p>
+      <div class="gl-end"><a class="gl-zip dark" href="#" data-zip2 hidden>Download all (ZIP)</a></div>
+    </main>
+
+    <main class="gl-in gl-main" data-missing hidden>
+      <p class="gl-lede" data-missing-text>This gallery link isn't working. Email <a href={`mailto:${site.email}`}>{site.email}</a> and I'll sort it out.</p>
+    </main>
+
+    <div class="gl-view" role="dialog" aria-modal="true" aria-label="Photo viewer" data-view hidden>
+      <div class="gl-vbar">
+        <button class="gl-icon" type="button" aria-label="Close and go back to the gallery" data-close><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
+        <span data-pos></span>
+        <div class="gl-vacts">
+          <button class="gl-icon gl-heart" type="button" aria-label="Add to favourites" data-vheart><svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" /></svg></button>
+          <a class="gl-dl" href="#" data-dl><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 20h14" /></svg>Download</a>
+        </div>
+      </div>
+      <div class="gl-stage">
+        <button class="gl-icon gl-nav" type="button" aria-label="Previous photo" data-prev><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 6l-6 6 6 6" /></svg></button>
+        <img alt="" data-big />
+        <button class="gl-icon gl-nav" type="button" aria-label="Next photo" data-next><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 6l6 6-6 6" /></svg></button>
+      </div>
+    </div>
+
+    <footer class="gl-foot">JR Francisco Photography · Winnipeg, Manitoba · <a href={`mailto:${site.email}`}>{site.email}</a> · <a href={site.instagram}>@rojr.photos</a></footer>
+
+    <script>
+      const $ = (s: string) => document.querySelector(s) as HTMLElement;
+      const endpoint = document.body.dataset.endpoint || '';
+      const code = (new URLSearchParams(location.search).get('g') || '').toLowerCase();
+      const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      const fd = (iso: string, year = true) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || ''); return m ? MON[+m[2] - 1] + ' ' + +m[3] + (year ? ', ' + m[1] : '') : ''; };
+      const thumb = (id: string, w: number) => 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w' + w;
+      const download = (id: string) => 'https://drive.google.com/uc?export=download&id=' + encodeURIComponent(id);
+      type Photo = { id: string; name: string };
+      let photos: Photo[] = [], favs = new Set<string>(), tab = 'all', idx = 0, live = false;
+
+      function missing(text?: string) { $('[data-title]').textContent = 'gallery not found'; if (text) $('[data-missing-text]').textContent = text; $('[data-missing]').hidden = false; }
+      const shown = () => (tab === 'fav' ? photos.filter((p) => favs.has(p.id)) : photos);
+
+      function heartSvg() {
+        const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        s.setAttribute('width', '20'); s.setAttribute('height', '20'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('stroke', 'currentColor'); s.setAttribute('stroke-width', '2.2');
+        s.innerHTML = '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>';
+        return s;
+      }
+      function setHeart(btn: HTMLElement, on: boolean) { btn.classList.toggle('on', on); btn.setAttribute('aria-pressed', String(on)); btn.setAttribute('aria-label', on ? 'Remove from favourites' : 'Add to favourites'); }
+
+      function drawGrid() {
+        const list = shown();
+        $('[data-count-all]').textContent = String(photos.length);
+        $('[data-count-fav]').textContent = String(favs.size);
+        $('[data-empty]').hidden = !(tab === 'fav' && !list.length);
+        $('[data-grid]').replaceChildren(...list.map((p) => {
+          const fig = document.createElement('figure');
+          const open = document.createElement('button'); open.type = 'button'; open.className = 'gl-open'; open.setAttribute('aria-label', 'View ' + p.name);
+          const img = document.createElement('img'); img.loading = 'lazy'; img.alt = ''; img.src = thumb(p.id, 900);
+          img.addEventListener('load', () => fig.classList.add('in'));
+          open.append(img); open.addEventListener('click', () => view(photos.indexOf(p)));
+          fig.append(open);
+          if (live) {
+            const h = document.createElement('button'); h.type = 'button'; h.className = 'gl-heart'; h.append(heartSvg()); setHeart(h, favs.has(p.id));
+            h.addEventListener('click', () => toggle(p.id));
+            fig.append(h);
+          }
+          return fig;
+        }));
+      }
+
+      function toggle(id: string) {
+        const on = !favs.has(id);
+        on ? favs.add(id) : favs.delete(id);
+        try { localStorage.setItem('fav:' + code, JSON.stringify([...favs])); } catch {}
+        fetch(endpoint, { method: 'POST', mode: 'no-cors', body: new URLSearchParams({ kind: 'fav', code, id, on: on ? '1' : '0' }) }).catch(() => {});
+        drawGrid();
+        if (!$('[data-view]').hidden) setHeart($('[data-vheart]'), favs.has(photos[idx].id));
+      }
+
+      function view(i: number) {
+        idx = (i + photos.length) % photos.length;
+        const p = photos[idx];
+        const big = $('[data-big]') as HTMLImageElement;
+        big.src = thumb(p.id, 2000); big.alt = p.name;
+        $('[data-pos]').textContent = idx + 1 + ' of ' + photos.length;
+        ($('[data-dl]') as HTMLAnchorElement).href = download(p.id);
+        $('[data-vheart]').hidden = !live; setHeart($('[data-vheart]'), favs.has(p.id));
+        if ($('[data-view]').hidden) { $('[data-view]').hidden = false; document.body.style.overflow = 'hidden'; $('[data-close]').focus(); }
+        [idx + 1, idx - 1].forEach((n) => { const pre = new Image(); pre.src = thumb(photos[(n + photos.length) % photos.length].id, 2000); });
+      }
+      function close() { $('[data-view]').hidden = true; document.body.style.overflow = ''; }
+
+      $('[data-close]').addEventListener('click', close);
+      $('[data-prev]').addEventListener('click', () => view(idx - 1));
+      $('[data-next]').addEventListener('click', () => view(idx + 1));
+      $('[data-vheart]').addEventListener('click', () => toggle(photos[idx].id));
+      document.addEventListener('keydown', (e) => {
+        if ($('[data-view]').hidden) return;
+        if (e.key === 'Escape') close(); else if (e.key === 'ArrowLeft') view(idx - 1); else if (e.key === 'ArrowRight') view(idx + 1);
+      });
+      let sx = 0;
+      $('[data-view]').addEventListener('touchstart', (e) => { sx = e.touches[0].clientX; }, { passive: true });
+      $('[data-view]').addEventListener('touchend', (e) => { const dx = e.changedTouches[0].clientX - sx; if (Math.abs(dx) > 50) view(idx + (dx < 0 ? 1 : -1)); });
+      document.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => {
+        tab = (b as HTMLElement).dataset.tab || 'all';
+        document.querySelectorAll('[data-tab]').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
+        drawGrid();
+      }));
+
+      if (!endpoint || !/^[a-f0-9]{20}$/.test(code)) missing();
+      else fetch(endpoint + '?gallery=' + encodeURIComponent(code), { cache: 'no-store' }).then((r) => r.json()).then((j) => {
+        if (!j || !j.ok) return missing(j && j.expired ? 'This gallery closed on ' + fd(j.expires) + '. Email hello@rojr.co if you still need your photos.' : undefined);
+        photos = j.photos; live = !j.preview;
+        let local: string[] = [];
+        try { local = JSON.parse(localStorage.getItem('fav:' + code) || '[]'); } catch {}
+        favs = new Set(live ? (j.favourites.length ? j.favourites : local) : []);
+        document.title = j.title + ' · Your gallery · JR Francisco Photography';
+        $('[data-title]').textContent = String(j.title).toLowerCase();
+        $('[data-meta]').textContent = [j.date ? fd(j.date) : '', photos.length + ' photos', j.expires ? 'Available until ' + fd(j.expires, false) : ''].filter(Boolean).join(' · ');
+        if (photos[0]) { const c = $('[data-cover]') as HTMLImageElement; c.src = thumb(photos[0].id, 2400); c.hidden = false; }
+        if (j.zip) ['[data-zip]', '[data-zip2]'].forEach((s) => { const a = $(s) as HTMLAnchorElement; a.href = download(j.zip.id); a.hidden = false; });
+        $('[data-preview]').hidden = live;
+        document.querySelector('.gl-hint')!.textContent = live ? 'Tap a photo to view it full size. Tap the heart to save a favourite.' : 'Tap a photo to view it full size.';
+        ($('[data-tab="fav"]') as HTMLElement).hidden = !live;
+        $('[data-body]').hidden = false;
+        drawGrid();
+      }).catch(() => missing());
+    </script>
+  </body>
+</html>
+
+<style is:global>
+  .gl { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--body); }
+  .gl a { color: var(--accent); }
+  .gl-in { max-width: 1320px; margin: 0 auto; padding: 0 var(--pad); box-sizing: border-box; }
+  .gl-hero { position: relative; min-height: min(78vh, 760px); display: flex; flex-direction: column; justify-content: space-between; background: var(--fg); color: var(--bg); border-radius: 0 0 var(--band-r) var(--band-r); overflow: hidden; }
+  .gl-cover { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .gl-shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(28,26,23,.55) 0%, rgba(28,26,23,0) 30%, rgba(28,26,23,0) 50%, rgba(28,26,23,.85) 100%); }
+  .gl-top, .gl-head { position: relative; width: 100%; }
+  .gl-top { display: flex; justify-content: space-between; align-items: center; padding-top: 28px; }
+  .gl-logo { color: var(--bg) !important; display: inline-flex; }
+  .gl-logo svg { height: 40px; width: auto; fill: currentColor; }
+  .gl-zip { display: inline-flex; align-items: center; gap: 8px; height: 46px; padding: 0 20px; border-radius: 999px; background: var(--bg); color: var(--fg) !important; font: 600 14px var(--body); text-decoration: none; }
+  .gl-zip.dark { background: var(--accent); color: var(--on-accent) !important; height: 54px; padding: 0 28px; font-size: 15px; }
+  .gl-head { padding-bottom: 48px; display: flex; flex-direction: column; gap: 12px; }
+  .gl-kicker { font-size: 13px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: #E2D9C8; }
+  .gl-head h1 { margin: 0; font-family: var(--display); font-weight: 400; font-size: clamp(48px, 9vw, 128px); line-height: .92; overflow-wrap: anywhere; }
+  .gl-head p { margin: 6px 0 0; font-size: 16px; color: #E2D9C8; }
+  .gl-main { padding-top: 36px; padding-bottom: 72px; }
+  .gl-note { background: var(--accent); color: var(--on-accent); border-radius: 16px; padding: 14px 18px; font-weight: 600; margin: 0 0 24px; }
+  .gl-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px; margin-bottom: 24px; }
+  .gl-tabs { display: flex; gap: 6px; background: var(--surface); padding: 5px; border-radius: 999px; }
+  .gl-tabs button { border: 0; background: none; font: 600 14px var(--body); color: var(--fg); height: 40px; padding: 0 18px; border-radius: 999px; cursor: pointer; }
+  .gl-tabs button[aria-selected=true] { background: var(--fg); color: var(--bg); }
+  .gl-tabs span { opacity: .7; margin-left: 2px; }
+  .gl-hint { margin: 0; font-size: 14px; color: var(--muted); }
+  .gl-grid { columns: 3 320px; column-gap: 14px; }
+  .gl-grid figure { position: relative; margin: 0 0 14px; break-inside: avoid; border-radius: 16px; overflow: hidden; background: var(--surface); opacity: 0; transition: opacity .4s; min-height: 160px; }
+  .gl-grid figure.in { opacity: 1; min-height: 0; }
+  .gl-open { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; }
+  .gl-open img { display: block; width: 100%; height: auto; }
+  .gl-heart { position: absolute; right: 12px; bottom: 12px; width: 42px; height: 42px; border-radius: 999px; border: 0; background: rgba(236,229,216,.92); color: var(--fg); display: flex; align-items: center; justify-content: center; cursor: pointer; }
+  .gl-heart svg { fill: none; }
+  .gl-heart.on { background: var(--accent); color: var(--on-accent); }
+  .gl-heart.on svg { fill: currentColor; }
+  .gl-empty, .gl-lede { font-size: 17px; color: var(--muted); line-height: 1.6; max-width: 620px; }
+  .gl-end { display: flex; justify-content: center; margin-top: 32px; }
+  .gl-view { position: fixed; inset: 0; z-index: 50; background: #141210; color: var(--bg); display: flex; flex-direction: column; }
+  .gl-view[hidden] { display: none; }
+  .gl-vbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 18px; font-size: 14px; }
+  .gl-vacts { display: flex; gap: 10px; align-items: center; }
+  .gl-icon { width: 44px; height: 44px; border-radius: 999px; border: 0; background: rgba(236,229,216,.1); color: var(--bg); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+  .gl-view .gl-heart { position: static; background: rgba(236,229,216,.1); color: var(--bg); }
+  .gl-view .gl-heart.on { background: var(--accent); }
+  .gl-dl { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 18px; border-radius: 999px; background: var(--bg); color: var(--fg) !important; font-weight: 600; text-decoration: none; }
+  .gl-stage { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 12px 18px; }
+  .gl-stage img { flex: 1; min-width: 0; max-height: 100%; height: 100%; object-fit: contain; }
+  .gl-foot { text-align: center; padding: 0 20px 48px; font-size: 13px; color: var(--muted); line-height: 1.7; }
+  @media (max-width: 640px) {
+    .gl-grid { columns: 2; column-gap: 8px; } .gl-grid figure { margin-bottom: 8px; border-radius: 10px; }
+    .gl-heart { width: 36px; height: 36px; right: 8px; bottom: 8px; } .gl-hint { display: none; }
+    .gl-top .gl-zip { display: none; } .gl-nav { display: none; } .gl-stage { padding: 0 0 12px; }
+  }
+</style>
