@@ -183,7 +183,11 @@ const S = { clients: [], contracts: {}, galleries: {}, settings: {}, today: '', 
 
 /* ---------- server calls ---------- */
 function run(fn, ...args) {
-  return new Promise((ok, fail) => google.script.run.withSuccessHandler(ok).withFailureHandler(fail)[fn](...args));
+  return new Promise((ok, fail) => {
+    const r = google.script.run.withSuccessHandler(ok).withFailureHandler(fail);
+    if (typeof r[fn] !== 'function') return fail(new Error('This button needs the latest script: check every file is pasted and saved in Apps Script, then Deploy › Manage deployments › New version. (Missing: ' + fn + ')'));
+    r[fn](...args);
+  });
 }
 function toast(msg, err) {
   const t = document.getElementById('toast');
