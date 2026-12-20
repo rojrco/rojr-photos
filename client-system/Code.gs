@@ -6,6 +6,10 @@
  * visitor a branded reply. Runs in JR's Google account (hello@rojr.co); nothing
  * else is involved.
  *
+ * Phase 3 adds contracts: the contract page on rojr.co reads a contract by its
+ * private code (doGet ?contract=) and posts the client's acceptance here, which
+ * saves a signed PDF to Drive and emails it to the client and JR.
+ *
  * Install: see README.md in this folder. Run setup() once, then deploy as a web app.
  */
 
@@ -65,15 +69,21 @@ function setup() {
   return ss.getUrl();
 }
 
-/** A quick check that the web app is live: open its URL in a browser. */
-function doGet() {
-  return ContentService.createTextOutput('rojr inquiries are running.');
+/** The contract page asks for a contract here (?contract=<code>). Otherwise a quick check that the web app is live. */
+function doGet(e) {
+  const code = String((e && e.parameter && e.parameter.contract) || '');
+  if (!code) return ContentService.createTextOutput('rojr inquiries are running.');
+  if (!/^[a-f0-9]{16}$/.test(code)) return json_({ ok: false });
+  const k = findContract_(code);
+  if (!k || ['Draft', 'Sent', 'Accepted'].indexOf(k.status) === -1) return json_({ ok: false });
+  return json_({ ok: true, status: k.status, acceptedName: k.acceptedName, acceptedOn: k.accepted, contract: JSON.parse(k.data) });
 }
 
 /** The form posts here. */
 function doPost(e) {
   const p = (e && e.parameter) || {};
   try {
+    if (p.kind === 'accept') return handleAccept_(p);
     if (p.website) return ok_();                                   // honeypot filled in: a bot
     if (Number(p.t || 0) < CONFIG.minFillMs) return ok_();          // filled too fast: a bot
     const email = clean_(p.email, 200).toLowerCase();
@@ -157,6 +167,69 @@ function handleWaitlist_(email, p) {
     body: settings_()['Waitlist reply'] + '\n\nJR\nhello@rojr.co · ' + CONFIG.site,
   });
 }
+
+/* ---------- contracts (phase 3) ---------- */
+
+function handleAccept_(p) {
+  const code = String(p.code || '');
+  const name = clean_(p.name, 120).replace(/\s+/g, ' ');
+  if (!/^[a-f0-9]{16}$/.test(code) || p.agree !== '1' || name.length < 3) return json_({ ok: false, error: 'input' });
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  let k;
+  try {
+    k = findContract_(code);
+    if (!k) return json_({ ok: false });
+    if (k.status === 'Accepted') return ok_();                      // already done: nothing to repeat
+    if (k.status !== 'Sent') return json_({ ok: false, error: 'not-sent' });
+    const at = Utilities.formatDate(new Date(), 'America/Winnipeg', "MMMM d, yyyy 'at' h:mm a z");
+    setContractRow_(k.row, { 'Accepted on': new Date(), 'Accepted name': cell_(name), Status: 'Accepted' });
+    k.acc = { name: name, at: at };
+  } finally {
+    lock.releaseLock();
+  }
+  // The acceptance is recorded; the PDF and emails follow. A failure here never undoes it.
+  try {
+    const d = JSON.parse(k.data);
+    const pdf = pdfBlob_(contractHtml_(d, k.acc), 'Contract ' + d.id + ' - ' + d.title + ' (accepted).pdf');
+    let url = '';
+    try { url = savePdf_(pdf.copyBlob().setName(pdf.getName()), 'Contracts'); } catch (err) { console.error('PDF not saved to Drive', err); }
+    if (url) setContractRow_(k.row, { PDF: url });
+    MailApp.sendEmail({
+      to: d.client.email, replyTo: CONFIG.ownerEmail, name: CONFIG.senderName,
+      subject: 'Contract accepted · ' + CONFIG.senderName,
+      htmlBody: acceptedClientEmail_(d, k.acc), body: acceptedClientText_(d, k.acc), attachments: [pdf],
+    });
+    MailApp.sendEmail({
+      to: CONFIG.ownerEmail, name: 'rojr contracts',
+      subject: 'Contract accepted: ' + d.title + ' (' + d.id + ')',
+      htmlBody: acceptedOwnerEmail_(d, k.acc), body: k.acc.name + ' accepted contract ' + d.id + ' on ' + k.acc.at + '.', attachments: [pdf.copyBlob().setName(pdf.getName())],
+    });
+    alertToInbox_(d.id);
+  } catch (err) {
+    console.error('accept follow-up', err);
+  }
+  return ok_();
+}
+
+function findContract_(code) {
+  const sh = sheet_('Contracts');
+  if (!sh) return null;
+  const rows = sh.getDataRange().getValues();
+  const head = rows[0].map(String);
+  const i = rows.findIndex((r, n) => n > 0 && String(r[head.indexOf('Code')]) === code);
+  if (i < 1) return null;
+  const get = (n) => { const v = rows[i][head.indexOf(n)]; return v instanceof Date ? Utilities.formatDate(v, 'America/Winnipeg', 'yyyy-MM-dd') : String(v == null ? '' : v); };
+  return { row: i + 1, status: get('Status'), data: get('Data'), accepted: get('Accepted on'), acceptedName: get('Accepted name') };
+}
+
+function setContractRow_(row, values) {
+  const sh = sheet_('Contracts');
+  const head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String);
+  Object.keys(values).forEach((k) => sh.getRange(row, head.indexOf(k) + 1).setValue(values[k]));
+}
+
+function settingsSheet_() { return sheet_('Settings'); }
 
 /* ---------- helpers ---------- */
 

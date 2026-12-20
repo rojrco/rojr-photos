@@ -43,6 +43,28 @@ It's a second, separate script attached to the "rojr clients" Sheet, so it can b
 
 If the page says you need access, your browser is signed in to more than one Google account: open the link in a window where hello@rojr.co is the only (or first) account.
 
+## Phase 3: contracts and invoices
+
+- **Contract wording**: `manager/Contracts.gs`, `CONTRACT_SECTIONS` (from the "rojr photography contract template" doc). Personal or Commercial licence is picked automatically (Brand & editorial session, or a business name) and can be overridden per client.
+- **Create contract** (client page) fills it from the booking and saves it in a new **Contracts** tab with a private 16-character code. **Preview** opens `www.rojr.co/contract/?c=<code>`. **Update with changes** makes a new version; the old link stops working.
+- **Send contract** emails the link with a PDF invoice attached (numbered 2026-001, 2026-002, …; the last number is the "Last invoice" row in Settings). Invoices are also saved to Drive › rojr client files › Invoices.
+- **Accepting**: the client ticks the box, types their name and selects Accept on the contract page. The inquiry script records the name and time, saves a PDF with an acceptance page to Drive › rojr client files › Contracts, and emails it to the client (with deposit instructions) and to hello@rojr.co. An accepted contract can't be changed or replaced.
+- **Mark paid** asks whether to email a receipt ("Deposit received" / "Payment received").
+- `Docs.gs` builds the contract and invoice PDFs, and `Emails.gs` holds every email. Both scripts use the same two files, so paste the same copy into each.
+- Settings rows: `Gallery months` (3), `e-Transfer email` (hello@rojr.co), `Files folder ID` (filled in automatically), `Last invoice`.
+
+### Updating to phase 3
+
+Inquiry script ("rojr client system", script.google.com):
+1. Replace `Code.gs` and `Emails.gs`; add a new script file `Docs` and paste `Docs.gs`; replace `appsscript.json`.
+2. Run `setup` once to approve the new Drive permission.
+3. **Deploy › Manage deployments › pencil › Version: New version › Deploy** (same URL).
+
+Client manager (Sheet › Extensions › Apps Script):
+1. Replace `Code.gs` (from `manager/`), `Index.html` and `appsscript.json`; add script files `Contracts` (`manager/Contracts.gs`), `Emails` (`Emails.gs`) and `Docs` (`Docs.gs`).
+2. Run `setup` (adds the contract columns, Settings rows and the Contracts tab; approve sending email and Drive).
+3. **Deploy › Manage deployments › pencil › Version: New version › Deploy** (same URL).
+
 ## Changing it later
 
 - Email wording and prices: edit the **Settings** tab in the "rojr clients" Sheet. `{first_name}` and `{session}` fill in automatically. No code change needed.

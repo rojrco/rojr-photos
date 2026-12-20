@@ -25,6 +25,8 @@ const COLUMNS = [
   'Phone', 'Instagram', 'Pinterest', 'Start time', 'Length (hours)', 'Location',
   'Total', 'Deposit', 'Deposit paid on', 'Balance paid on', 'Payment method',
   'Gallery link', 'Gallery sent on', 'Updated',
+  // Phase 3: contract details
+  'Business name', 'Address', 'People', 'Package', 'Locations', 'Travel fee', 'Discount', 'Discount amount', 'Licence', 'Extra terms', 'Invoice #',
 ];
 
 // Field names the page uses, mapped to Sheet columns.
@@ -35,9 +37,14 @@ const FIELDS = {
   startTime: 'Start time', hours: 'Length (hours)', location: 'Location', total: 'Total', deposit: 'Deposit',
   depositPaid: 'Deposit paid on', balancePaid: 'Balance paid on', method: 'Payment method',
   galleryLink: 'Gallery link', gallerySent: 'Gallery sent on', updated: 'Updated',
+  business: 'Business name', address: 'Address', people: 'People', package: 'Package', locations: 'Locations',
+  travel: 'Travel fee', discountName: 'Discount', discountAmount: 'Discount amount', licence: 'Licence',
+  extraTerms: 'Extra terms', invoice: 'Invoice #',
 };
 const EDITABLE = ['name', 'email', 'session', 'status', 'shootDate', 'notes', 'phone', 'instagram', 'pinterest',
-  'startTime', 'hours', 'location', 'total', 'method', 'galleryLink', 'depositPaid', 'balancePaid'];
+  'startTime', 'hours', 'location', 'total', 'method', 'galleryLink', 'depositPaid', 'balancePaid',
+  'business', 'address', 'people', 'package', 'locations', 'travel', 'discountName', 'discountAmount', 'licence', 'extraTerms', 'invoice'];
+const NUMBER_FIELDS = ['hours', 'total', 'deposit', 'travel', 'discountAmount', 'locations'];
 const DATE_FIELDS = ['received', 'shootDate', 'depositPaid', 'balancePaid', 'gallerySent', 'updated'];
 
 const DEFAULT_SETTINGS = [
@@ -45,6 +52,8 @@ const DEFAULT_SETTINGS = [
   ['Extra 30 min', '50'],
   ['Deposit %', '25'],
   ['Gallery weeks', '4'],
+  ['Gallery months', '3'],
+  ['e-Transfer email', 'hello@rojr.co'],
   ['Reply draft', "Thanks again for reaching out about a {session}. I'd love to set up a quick chat to talk ideas, outfits, location and timing. What days and times work for you this week?\n\nTalk soon,\nJR"],
 ];
 
@@ -66,6 +75,7 @@ function setup() {
   const settings = ss.getSheetByName('Settings');
   const keys = settings.getDataRange().getValues().map((r) => String(r[0]));
   DEFAULT_SETTINGS.forEach((r) => { if (keys.indexOf(r[0]) === -1) settings.appendRow(r); });
+  contractsSheet_();
   Logger.log('Client manager ready. Added columns: ' + (missing.join(', ') || 'none'));
 }
 
@@ -83,6 +93,7 @@ function getData() {
   const ss = book_();
   return {
     clients: readClients_(),
+    contracts: contractSummaries_(),
     settings: settings_(),
     sheetUrl: ss.getUrl(),
     today: fmt_(new Date()),
@@ -95,8 +106,9 @@ function saveClient(id, patch) {
   return withRow_(id, (row) => {
     const s = settings_();
     EDITABLE.forEach((k) => { if (patch && k in patch) row[k] = patch[k]; });
-    if (patch && 'hours' in patch && !('total' in patch)) row.total = price_(row.hours, s);
-    if (patch && ('hours' in patch || 'total' in patch)) {
+    const priced = ['hours', 'travel', 'discountAmount'].some((k) => patch && k in patch);
+    if (priced && !('total' in patch)) row.total = price_(row.hours, s) === '' ? '' : price_(row.hours, s) + (Number(row.travel) || 0) - (Number(row.discountAmount) || 0);
+    if (priced || (patch && 'total' in patch)) {
       row.deposit = row.total === '' ? '' : round2_(Number(row.total) * Number(s['Deposit %']) / 100);
     }
     if (patch && patch.status && STATUSES.indexOf(patch.status) === -1) throw new Error('Unknown status: ' + patch.status);
@@ -123,9 +135,10 @@ function addClient(fields) {
   return saveClient(id, patch);
 }
 
-/** Marks the deposit or balance paid today. A paid deposit moves an early booking to Booked. */
-function markPaid(id, which, method) {
-  return withRow_(id, (row) => {
+/** Marks the deposit or balance paid today. A paid deposit moves an early booking to Booked. With `receipt`, emails the client. */
+function markPaid(id, which, method, receipt) {
+  const before = readClients_().find((x) => x.id === id);
+  const saved = withRow_(id, (row) => {
     const today = fmt_(new Date());
     if (which === 'deposit') {
       row.depositPaid = row.depositPaid || today;
@@ -139,6 +152,18 @@ function markPaid(id, which, method) {
     if (method) row.method = method;
     return row;
   });
+  if (receipt && saved.email && saved.total !== '') {
+    const total = Number(saved.total), dep = Number(saved.deposit) || 0;
+    const amount = which === 'deposit' ? dep : (before && before.depositPaid ? total - dep : total);
+    const left = which === 'deposit' ? total - dep : 0;
+    const c = Object.assign({}, saved, { paidOn: which === 'deposit' ? saved.depositPaid : saved.balancePaid });
+    MailApp.sendEmail({
+      to: saved.email, replyTo: CONFIG.ownerEmail, name: CONFIG.senderName,
+      subject: (which === 'deposit' ? 'Deposit received' : 'Payment received') + ' · ' + CONFIG.senderName,
+      htmlBody: paymentEmail_(c, which, amount, left), body: paymentText_(c, which, amount, left),
+    });
+  }
+  return saved;
 }
 
 /** Undo for a paid mark tapped by mistake. */
@@ -187,6 +212,7 @@ function book_() {
 }
 
 function clientsSheet_() { return book_().getSheetByName('Clients'); }
+function settingsSheet_() { return book_().getSheetByName('Settings'); }
 
 function header_(sheet) {
   return sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0].map(String);
@@ -246,11 +272,12 @@ function toCell_(k, v) {
     const p = String(v).split('-').map(Number);
     return new Date(p[0], p[1] - 1, p[2]);
   }
-  if (['hours', 'total', 'deposit'].indexOf(k) > -1) {
+  if (NUMBER_FIELDS.indexOf(k) > -1) {
     const n = Number(v);
     return isNaN(n) ? '' : n;
   }
   if (k === 'startTime') return "'" + String(v).slice(0, 5);   // stays as typed, e.g. 15:30
+  if (k === 'invoice') return "'" + String(v);                // 2026-001, never a date
   return cell_(String(v).slice(0, 5000));
 }
 

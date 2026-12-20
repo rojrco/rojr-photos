@@ -1,0 +1,204 @@
+---
+// Private contract page: rojr.co/contract/?c=<code>. Holds no client data itself;
+// it asks JR's Apps Script for the contract by its code and posts the acceptance back.
+import '../styles/global.css';
+import Logo from '../components/Logo.astro';
+import site from '../data/site.json';
+import { url } from '../lib/shoots';
+---
+<!doctype html>
+<html lang="en-CA">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Your contract · {site.name} Photography</title>
+    <link rel="icon" href={url('favicon.svg')} type="image/svg+xml" />
+    <meta name="theme-color" content="#1C1A17" />
+  </head>
+  <body class="ct" data-endpoint={site.formEndpoint}>
+    <header class="ct-top">
+      <div class="ct-in">
+        <div class="ct-bar">
+          <a class="ct-logo" href={url('')} aria-label={`${site.name}, home`}><Logo /></a>
+          <a class="ct-jump" href="#accept" hidden data-jump>Jump to accept</a>
+        </div>
+        <div class="ct-head">
+          <span class="ct-kicker" data-kicker>Contract</span>
+          <h1 data-title>Loading your contract…</h1>
+          <p data-intro></p>
+        </div>
+      </div>
+    </header>
+
+    <div class="ct-in ct-main" data-body hidden>
+      <main class="ct-terms">
+        <p class="ct-note" data-preview hidden>Preview: this contract hasn't been sent yet, so it can't be accepted.</p>
+        <section><h2>the shoot</h2><div data-project></div></section>
+        <section><h2>parties</h2><div class="ct-parties" data-parties></div></section>
+        <section><h2>terms</h2><div data-sections></div></section>
+
+        <section id="accept" class="ct-accept">
+          <h2>accept</h2>
+          <form data-form>
+            <p class="m">Accepting this contract is binding for both of us. Questions first? Email <a href={`mailto:${site.email}`}>{site.email}</a>.</p>
+            <label class="ct-check"><input type="checkbox" required data-agree /><span>I've read this contract and agree to its terms.</span></label>
+            <label class="ct-lab" for="ct-name">Type your full name to sign</label>
+            <input id="ct-name" class="ct-name" autocomplete="name" placeholder="Your full name" required minlength="3" maxlength="120" data-name />
+            <button class="ct-btn" type="submit" data-submit>Accept contract</button>
+            <p class="ct-err" role="alert" data-err hidden></p>
+          </form>
+          <div class="ct-done" role="status" data-done hidden>
+            <span class="ct-tick" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M5 12l5 5 9-10" /></svg></span>
+            <span data-done-text></span>
+          </div>
+        </section>
+      </main>
+
+      <aside class="ct-side">
+        <div class="ct-card"><span class="ct-h">at a glance</span><dl data-glance></dl></div>
+        <div class="ct-card ct-dark"><span class="ct-h">price</span><dl data-price></dl></div>
+        <button class="ct-print" type="button" data-print>Print or save as PDF</button>
+      </aside>
+    </div>
+
+    <div class="ct-in ct-main" data-missing hidden>
+      <p class="ct-lede">This contract link isn't working. It may have been replaced by a newer version. Email <a href={`mailto:${site.email}`}>{site.email}</a> and I'll send a fresh link.</p>
+    </div>
+
+    <footer class="ct-foot">JR Francisco Photography · West St Paul, Manitoba · <a href={`mailto:${site.email}`}>{site.email}</a></footer>
+
+    <script>
+      const $ = (s: string) => document.querySelector(s) as HTMLElement;
+      const endpoint = document.body.dataset.endpoint || '';
+      const code = (new URLSearchParams(location.search).get('c') || '').toLowerCase();
+      const money = (n: number) => (n < 0 ? '−$' : '$') + Math.abs(n).toFixed(2);
+      const el = (tag: string, text?: string, cls?: string) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
+      const rows = (dl: HTMLElement, items: [string, string, string?][]) => {
+        dl.replaceChildren(...items.flatMap(([k, v, cls]) => { const d = el('div', undefined, cls); d.append(el('dt', k), el('dd', v)); return [d]; }));
+      };
+      let data: any = null;
+
+      function showMissing() { $('[data-title]').textContent = 'link not found'; $('[data-missing]').hidden = false; }
+      function showAccepted(name: string, fresh: boolean) {
+        $('[data-form]').hidden = true; $('[data-done]').hidden = false;
+        $('[data-done-text]').textContent = 'Accepted by ' + name + '. ' + (fresh ? 'A PDF copy is on its way to your inbox, with how to send the deposit.' : 'A PDF copy was emailed to you.');
+      }
+
+      function render(d: any, status: string, acceptedName: string) {
+        data = d;
+        document.title = 'Contract · ' + d.title + ' · JR Francisco Photography';
+        $('[data-kicker]').textContent = 'Contract · ' + d.session;
+        $('[data-title]').textContent = String(d.title).toLowerCase();
+        $('[data-intro]').textContent = d.intro;
+        $('[data-project]').replaceChildren(...d.project.map((t: string) => el('p', t)));
+        const c = d.client, p = d.photographer;
+        const party = (h: string, lines: string[]) => { const div = el('div'); div.append(el('h3', h), ...lines.filter(Boolean).map((l) => el('p', l))); return div; };
+        $('[data-parties]').replaceChildren(
+          party('Photographer', [p.name + ', ' + p.business, p.email, p.place]),
+          party('Client', [c.business ? c.business + ', with ' + c.name + ' as primary contact' : c.name, c.email, c.address]));
+        const secs = d.sections.map((s: any) => { const div = el('div', undefined, 'ct-sec'); div.append(el('h3', s.h), ...s.p.map((t: string) => el('p', t))); return div; });
+        const priceSec = el('div', undefined, 'ct-sec'); priceSec.append(el('h3', 'Price'), el('p', d.priceNote));
+        $('[data-sections]').replaceChildren(priceSec, ...secs);
+        rows($('[data-glance]'), [['Date', d.shoot.dateShort], ['Time', d.shoot.time], ['Where', d.shoot.location], ['Photos', 'At least ' + d.shoot.photos + ' edited'], ['Gallery by', d.shoot.galleryDue]]);
+        rows($('[data-price]'), [
+          ...d.price.lines.map((l: [string, number]) => [l[0], money(l[1])] as [string, string]),
+          ['Total', money(d.price.total), 'tot'], ['Deposit now', money(d.price.deposit), 'dep'], ['On shoot day', money(d.price.balance)]]);
+        $('[data-body]').hidden = false; $('[data-jump]').hidden = status !== 'Sent';
+        if (status === 'Draft') { $('[data-preview]').hidden = false; ($('[data-submit]') as HTMLButtonElement).disabled = true; }
+        if (status === 'Accepted') showAccepted(acceptedName, false);
+      }
+
+      async function load() {
+        const r = await fetch(endpoint + '?contract=' + encodeURIComponent(code), { cache: 'no-store' });
+        return r.json();
+      }
+
+      if (!endpoint || !/^[a-f0-9]{16}$/.test(code)) showMissing();
+      else load().then((j) => (j && j.ok ? render(j.contract, j.status, j.acceptedName) : showMissing())).catch(showMissing);
+
+      $('[data-print]').addEventListener('click', () => window.print());
+
+      $('[data-form]').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const name = ($('[data-name]') as HTMLInputElement).value.trim().replace(/\s+/g, ' ');
+        const btn = $('[data-submit]') as HTMLButtonElement, err = $('[data-err]');
+        if (!($('[data-agree]') as HTMLInputElement).checked || name.length < 3) return;
+        btn.disabled = true; btn.textContent = 'Accepting…'; err.hidden = true;
+        try {
+          await fetch(endpoint, { method: 'POST', mode: 'no-cors', body: new URLSearchParams({ kind: 'accept', code, name, agree: '1' }) });
+          for (let i = 0; i < 12; i++) {
+            await new Promise((r) => setTimeout(r, 2500));
+            const j = await load();
+            if (j && j.status === 'Accepted') { showAccepted(j.acceptedName || name, true); return; }
+          }
+          throw new Error('slow');
+        } catch {
+          btn.disabled = false; btn.textContent = 'Accept contract';
+          err.textContent = "That didn't go through yet. Check your connection and try again, or email " + 'hello@rojr.co' + '.';
+          err.hidden = false;
+        }
+      });
+    </script>
+  </body>
+</html>
+
+<style is:global>
+  .ct { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--body); }
+  .ct a { color: var(--accent); }
+  .ct-in { max-width: 1180px; margin: 0 auto; padding: 0 var(--pad); box-sizing: border-box; }
+  .ct-top { background: var(--fg); color: var(--bg); border-radius: 0 0 var(--band-r) var(--band-r); padding: 28px 0 56px; }
+  .ct-bar { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+  .ct-logo { color: var(--bg); display: inline-flex; }
+  .ct-logo svg { height: 40px; width: auto; fill: currentColor; }
+  .ct-jump, .ct-btn { display: inline-flex; align-items: center; height: 48px; padding: 0 22px; border-radius: 999px; background: var(--accent); color: var(--on-accent) !important; font: 600 15px var(--body); text-decoration: none; border: 0; cursor: pointer; }
+  .ct-btn { height: 56px; padding: 0 32px; margin-top: 20px; font-size: 16px; }
+  .ct-btn:disabled { opacity: .5; cursor: default; }
+  .ct-head { display: flex; flex-direction: column; gap: 16px; margin-top: 56px; }
+  .ct-kicker { font-size: 13px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: #BFB4A2; }
+  .ct-head h1 { margin: 0; font-family: var(--display); font-weight: 400; font-size: clamp(44px, 7vw, 104px); line-height: .95; overflow-wrap: anywhere; }
+  .ct-head p { margin: 8px 0 0; font-size: 17px; line-height: 1.6; max-width: 620px; color: #D9D2C5; }
+  .ct-main { display: flex; flex-wrap: wrap; gap: 48px; align-items: flex-start; padding-top: 48px; padding-bottom: 80px; }
+  .ct-terms { flex: 999 1 560px; min-width: 0; }
+  .ct-terms > section { padding: 28px 0; border-top: 1px solid #D6CCBA; }
+  .ct-terms > section:first-of-type, .ct-terms > .ct-note + section { border-top: 0; padding-top: 0; }
+  .ct-terms h2 { margin: 0 0 16px; font-family: var(--display); font-weight: 400; font-size: 28px; }
+  .ct-terms h3 { margin: 0 0 6px; font: 700 17px var(--body); }
+  .ct-terms p { margin: 0 0 10px; font-size: 15px; line-height: 1.65; }
+  .ct-sec { margin-bottom: 18px; }
+  .ct-parties { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; }
+  .ct-parties p { margin: 0; }
+  .ct-note { background: var(--accent); color: var(--on-accent); border-radius: 16px; padding: 14px 18px; font-weight: 600; margin: 0 0 24px; }
+  .ct-accept { margin-top: 16px; background: var(--card); border: 0 !important; border-radius: 28px; padding: 36px !important; }
+  .ct-accept .m { color: var(--muted); }
+  .ct-check { display: flex; gap: 14px; align-items: flex-start; margin: 18px 0; font-size: 15px; line-height: 1.5; cursor: pointer; }
+  .ct-check input { width: 22px; height: 22px; margin: 1px 0 0; accent-color: var(--accent); flex: 0 0 22px; }
+  .ct-lab { display: block; font-size: 13px; font-weight: 600; margin-bottom: 8px; }
+  .ct-name { width: 100%; box-sizing: border-box; height: 58px; padding: 0 18px; border: 1.5px solid var(--fg); border-radius: 14px; background: var(--bg); font: 22px var(--display); color: var(--fg); }
+  .ct-err { color: var(--accent); font-weight: 600; margin-top: 14px !important; }
+  .ct-done { display: flex; gap: 14px; align-items: center; padding: 16px 20px; border-radius: 18px; background: var(--fg); color: var(--bg); font-size: 15px; line-height: 1.5; }
+  .ct-tick { width: 40px; height: 40px; flex: 0 0 40px; border-radius: 999px; background: var(--accent); color: var(--on-accent); display: flex; align-items: center; justify-content: center; }
+  .ct-side { flex: 1 1 300px; max-width: 380px; display: flex; flex-direction: column; gap: 20px; position: sticky; top: 24px; }
+  .ct-card { background: var(--card); border-radius: 24px; padding: 28px; font-size: 14px; }
+  .ct-card dl { margin: 14px 0 0; display: flex; flex-direction: column; gap: 12px; }
+  .ct-card dl div { display: flex; justify-content: space-between; gap: 12px; }
+  .ct-card dt { color: var(--muted); }
+  .ct-card dd { margin: 0; font-weight: 600; text-align: right; }
+  .ct-dark { background: var(--fg); color: var(--bg); }
+  .ct-dark dt { color: #BFB4A2; }
+  .ct-dark dd { font-weight: 400; }
+  .ct-dark .tot { padding-top: 12px; border-top: 1px solid #3A362F; }
+  .ct-dark .tot dt, .ct-dark .tot dd { color: var(--bg); font-weight: 700; }
+  .ct-dark .dep dt, .ct-dark .dep dd { color: #F0A38C; font-weight: 600; }
+  .ct-h { font-family: var(--display); font-size: 20px; }
+  .ct-print { align-self: flex-start; background: none; border: 0; padding: 0; font: 600 14px var(--body); color: var(--accent); text-decoration: underline; cursor: pointer; }
+  .ct-lede { font-size: 18px; line-height: 1.6; max-width: 640px; }
+  .ct-foot { text-align: center; padding: 0 20px 48px; font-size: 13px; color: var(--muted); line-height: 1.7; }
+  @media (max-width: 760px) { .ct-side { position: static; max-width: none; order: -1; } .ct-accept { padding: 24px !important; } }
+  @media print {
+    .ct-top { background: none; color: var(--fg); padding: 0; } .ct-head p, .ct-kicker { color: var(--muted); }
+    .ct-jump, .ct-print, .ct-form, [data-form], .ct-foot { display: none !important; }
+    .ct-side { position: static; } .ct-dark { background: none; color: var(--fg); border: 2px solid var(--fg); }
+  }
+</style>

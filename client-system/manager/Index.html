@@ -93,6 +93,7 @@ table.list{width:100%;border-collapse:collapse;font-size:14px}
 .f input,.f select,.f textarea{width:100%;border:1.5px solid var(--line);background:var(--bone);border-radius:12px;padding:10px 12px;outline:none}
 .f input:focus,.f select:focus,.f textarea:focus{border-color:var(--ink)}
 .f textarea{min-height:120px;resize:vertical}
+fieldset:disabled input,fieldset:disabled select,fieldset:disabled textarea{opacity:.6}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .quote{white-space:pre-wrap;background:var(--bone);border-radius:12px;padding:12px;font-size:14px}
 .mail{list-style:none;margin:0;padding:0}
@@ -150,11 +151,22 @@ dialog h2{margin:0 0 14px;font-size:24px}
     </div>
   </form>
 </dialog>
+<dialog id="payDlg">
+  <form method="dialog">
+    <h2 id="payTitle">payment received</h2>
+    <div class="f"><label for="payMethod">Paid by</label><select id="payMethod"><option>e-Transfer</option><option>Cash</option><option>Card</option><option>Other</option></select></div>
+    <label style="display:flex;gap:10px;align-items:center;margin:6px 0 4px;font-size:15px"><input type="checkbox" id="payReceipt" style="width:20px;height:20px;accent-color:#A8432A"> Email a receipt to the client</label>
+    <div class="acts" style="justify-content:flex-end">
+      <button class="btn" value="cancel" formnovalidate>Cancel</button>
+      <button class="btn rust" value="ok">Mark paid</button>
+    </div>
+  </form>
+</dialog>
 <script>
 const PIPE = ['New', 'Chatted', 'Booked', 'Shot', 'Editing', 'Delivered'];
 const SESSIONS = ['Portraits', 'Couples & engagements', 'Families', 'Brand & editorial', 'Models', 'Something else'];
 const HOURS = ['', '1', '1.5', '2', '2.5', '3', '3.5', '4', '5', '6', '8'];
-const S = { clients: [], settings: {}, today: '', view: 'week', id: null, q: '', mail: {} };
+const S = { clients: [], contracts: {}, settings: {}, today: '', view: 'week', id: null, q: '', mail: {} };
 
 /* ---------- server calls ---------- */
 function run(fn, ...args) {
@@ -258,7 +270,10 @@ function cardFor(c) {
   } else if (c.status === 'Chatted' || c.status === 'Booked') {
     kids.push(h('span', { class: 'm' }, [c.session, c.shootDate ? fd(c.shootDate) + (c.startTime ? ', ' + ft(c.startTime) : '') : 'no date yet'].join(' · ')));
     if (c.location) kids.push(h('span', { class: 'm' }, c.location));
-    if (c.status === 'Chatted') { if (s.total) kids.push(h('span', { class: 'm' }, 'Quoted ' + money(s.total))); }
+    if (c.status === 'Chatted') {
+      const k = S.contracts[c.id];
+      kids.push(h('span', { class: 'pill', style: 'align-self:flex-start' }, !k ? 'Contract to send' : k.status === 'Draft' ? 'Contract draft' : k.status === 'Sent' ? 'Contract sent' : 'Contract accepted'));
+    }
     else if (!c.depositPaid && s.total) kids.push(h('span', { class: 'm' }, 'Deposit pending'));
     else if (s.owed) kids.push(h('span', { class: 'flag' }, money(s.owed) + ' due on the day'));
   } else if (c.status === 'Shot' || c.status === 'Editing') {
@@ -378,7 +393,7 @@ function clientPage() {
   ] : [h('tr', null, h('td', { colspan: 3, class: 'note' }, 'Set the length below and the total, deposit and balance fill in.'))];
 
   const moneyBox = h('section', { class: 'panel' },
-    h('div', { style: 'display:flex;justify-content:space-between;align-items:baseline;gap:10px' }, h('h2', null, 'money'), s.total ? h('span', { class: 'note' }, (s.owed ? money(s.owed) + ' still to collect' : 'All paid') + (c.method ? ' · ' + c.method : '')) : null),
+    h('div', { style: 'display:flex;justify-content:space-between;align-items:baseline;gap:10px' }, h('h2', null, 'money'), s.total ? h('span', { class: 'note' }, (c.invoice ? 'Invoice ' + c.invoice + ' · ' : '') + (s.owed ? money(s.owed) + ' still to collect' : 'All paid') + (c.method ? ' · ' + c.method : '')) : null),
     h('table', { class: 'money' }, h('tbody', null, moneyRows)),
     h('div', { class: 'two', style: 'margin-top:14px' },
       field(c, 'total', 'Total (change for a custom price)', 'number', price(c.hours) ? String(price(c.hours)) : ''),
@@ -425,9 +440,49 @@ function clientPage() {
     h('div', { class: 'chead' }, h('div', null, h('span', { class: 'kicker' }, [c.session, hoursLabel(c.hours)].filter(Boolean).join(' · ')), h('h1', null, c.name || c.email)), facts),
     steps, acts,
     h('div', { class: 'grid' },
-      h('div', { class: 'stack' }, moneyBox, shootBox, galleryBox, mailBox),
+      h('div', { class: 'stack' }, moneyBox, shootBox, contractBox(c), galleryBox, mailBox),
       h('div', { class: 'stack' }, contact, h('section', { class: 'panel' }, field(c, 'notes', 'Notes', 'textarea', 'Ideas, outfits, who is coming, anything to remember')), inquiry)));
 }
+function contractBox(c) {
+  const k = S.contracts[c.id], first = (c.name || '').split(/\s+/)[0] || 'the client';
+  const locked = k && k.status === 'Accepted';
+  const auto = /brand/i.test(c.session) || c.business ? 'Commercial' : 'Personal';
+  const status = !k ? h('p', { class: 'note' }, 'Fill in the shoot and money above, check the details here, then create the contract.')
+    : k.status === 'Draft' ? h('p', null, h('strong', null, 'Draft ready'), h('span', { class: 'note' }, ' · made ' + fd(k.created) + '. Preview it, then send.'))
+      : k.status === 'Sent' ? h('p', null, h('strong', null, 'Sent ' + fd(k.sent)), h('span', { class: 'note' }, ' · waiting for ' + first + ' to accept'))
+        : h('p', { class: 'paid', style: 'font-size:15px' }, svg(ICON.check), 'Accepted ' + fd(k.accepted) + ' by ' + k.acceptedName);
+  const btns = h('div', { class: 'acts', style: 'margin:4px 0 14px' },
+    !k ? h('button', { class: 'btn rust sm', onclick: () => makeContract(c) }, 'Create contract') : null,
+    k && k.status === 'Draft' ? h('button', { class: 'btn rust sm', onclick: () => sendContract(c) }, 'Send contract to ' + first) : null,
+    k ? h('a', { class: 'btn sm', href: k.link, target: '_blank', rel: 'noopener' }, locked ? 'View contract' : 'Preview') : null,
+    k && k.status === 'Sent' ? h('button', { class: 'btn sm', onclick: () => copy(k.link) }, 'Copy link') : null,
+    k && k.status === 'Sent' ? h('button', { class: 'btn sm', onclick: () => sendContract(c, true) }, 'Resend email') : null,
+    k && !locked ? h('button', { class: 'btn sm', onclick: () => makeContract(c, true) }, 'Update with changes') : null,
+    locked && k.pdf ? h('a', { class: 'btn rust sm', href: k.pdf, target: '_blank', rel: 'noopener' }, 'Open signed PDF') : null);
+  const det = h('details', { open: !k ? true : null },
+    h('summary', { style: 'cursor:pointer;font-weight:600;margin-bottom:12px' }, locked ? 'Contract details (locked after acceptance)' : 'Contract details'),
+    h('fieldset', { disabled: locked ? true : null, style: 'border:0;padding:0;margin:0' },
+      h('div', { class: 'two' }, field(c, 'licence', 'Licence', 'select', [['', 'Automatic (' + auto + ')'], ['Personal', 'Personal'], ['Commercial', 'Commercial']]), field(c, 'business', 'Business name (brand work)', 'text', 'e.g. North Loaf Bakery')),
+      field(c, 'people', 'Who is being photographed', 'text', c.name || 'Priya Shah and Marcus Bell'),
+      h('div', { class: 'two' }, field(c, 'address', 'Client address (optional)', 'text'), field(c, 'locations', 'Locations', 'number', '1')),
+      h('div', { class: 'two' }, field(c, 'travel', 'Travel fee outside the Perimeter', 'number', '0'), field(c, 'discountAmount', 'Discount amount', 'number', '0')),
+      c.discountAmount ? field(c, 'discountName', 'Discount name', 'text', 'Returning client') : null,
+      field(c, 'package', 'Package description (optional)', 'textarea', 'A paragraph about what this shoot includes, e.g. for brand packages'),
+      field(c, 'extraTerms', 'Additional terms for this client (optional)', 'textarea', 'Anything special agreed for this booking')));
+  return h('section', { class: 'panel' }, h('h2', null, 'contract'), status, btns, det);
+}
+function makeContract(c, again) {
+  if (again && !confirm('Make a new version with the latest details? The old link stops working.')) return;
+  run('createContract', c.id).then((k) => { S.contracts[c.id] = summary(k); render(); toast(again ? 'New version ready' : 'Contract ready to preview'); }).catch(fail);
+}
+function sendContract(c, resend) {
+  if (!confirm((resend ? 'Email the contract link again to ' : 'Email the contract and invoice to ') + c.email + '?')) return;
+  toast('Sending…');
+  run('sendContract', c.id).then((k) => { S.contracts[c.id] = summary(k); return run('getData'); })
+    .then((d) => { Object.assign(S, { clients: d.clients, contracts: d.contracts }); render(); toast('Contract sent to ' + c.email); }).catch(fail);
+}
+function summary(k) { return { id: k.id, status: k.status, created: k.created, sent: k.sent, accepted: k.accepted, acceptedName: k.acceptedName, pdf: k.pdf, link: 'https://www.rojr.co/contract/?c=' + k.code }; }
+function copy(text) { navigator.clipboard.writeText(text).then(() => toast('Link copied')).catch(() => prompt('Copy this link:', text)); }
 function calLink(c) {
   const d = c.shootDate.replace(/-/g, ''), t = c.startTime || '';
   let dates;
@@ -444,7 +499,10 @@ function calLink(c) {
 
 /* ---------- actions ---------- */
 function save(id, patch) {
-  if ('hours' in patch) { const p = price(patch.hours); patch.total = p === '' ? '' : String(p); }
+  if ('hours' in patch || 'travel' in patch || 'discountAmount' in patch) {
+    const c = Object.assign({}, S.clients.find((x) => x.id === id), patch), p = price(c.hours);
+    patch.total = p === '' ? '' : String(p + (Number(c.travel) || 0) - (Number(c.discountAmount) || 0));
+  }
   run('saveClient', id, patch).then((c) => { put(c); render(); toast('Saved'); }).catch(fail);
 }
 function setStatus(id, st) {
@@ -454,8 +512,17 @@ function setStatus(id, st) {
   run('saveClient', id, { status: st }).then((n) => { put(n); render(); toast('Moved to ' + st); }).catch((e) => { c.status = before; render(); fail(e); });
 }
 function paid(c, which) {
-  const method = c.method || 'e-Transfer';
-  run('markPaid', c.id, which, method).then((n) => { put(n); render(); toast(which === 'deposit' ? 'Deposit marked paid' : 'Marked paid'); }).catch(fail);
+  const d = document.getElementById('payDlg');
+  document.getElementById('payTitle').textContent = which === 'deposit' ? 'deposit paid' : 'payment received';
+  document.getElementById('payMethod').value = c.method || 'e-Transfer';
+  document.getElementById('payReceipt').checked = !!c.email;
+  document.getElementById('payReceipt').disabled = !c.email;
+  d.onclose = () => {
+    if (d.returnValue !== 'ok') return;
+    const method = document.getElementById('payMethod').value, receipt = document.getElementById('payReceipt').checked;
+    run('markPaid', c.id, which, method, receipt).then((n) => { put(n); render(); toast((which === 'deposit' ? 'Deposit marked paid' : 'Marked paid') + (receipt ? ', receipt sent' : '')); }).catch(fail);
+  };
+  d.showModal();
 }
 function unpay(c, which) { run('clearPaid', c.id, which).then((n) => { put(n); render(); toast('Undone'); }).catch(fail); }
 function draft(c) {
@@ -485,7 +552,7 @@ document.getElementById('addDlg').addEventListener('close', () => {
 
 /* ---------- start ---------- */
 run('getData').then((d) => {
-  Object.assign(S, { clients: d.clients, settings: d.settings, today: d.today });
+  Object.assign(S, { clients: d.clients, contracts: d.contracts || {}, settings: d.settings, today: d.today });
   document.getElementById('sheetLink').href = d.sheetUrl;
   render();
 }).catch((e) => { document.getElementById('main').replaceChildren(h('p', { class: 'warn' }, 'Could not load clients: ' + ((e && e.message) || e))); });

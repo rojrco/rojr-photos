@@ -120,3 +120,72 @@ function ownerInquiryText_(q) {
     'Reply subject to use: Re: ' + clientSubject_(q.id),
   ].join('\n');
 }
+
+/* ---------- client: contract and invoice (phase 3) ---------- */
+
+function contractEmail_(d, link, invoice) {
+  const first = firstName_(d.client.name);
+  const inner =
+    p_('Your contract for your ' + esc_(sessionPhrase_(d.session)) + ' is ready. Have a read, and if it all looks good, accept it on the page. Your invoice (' + esc_(invoice) + ') is attached.') +
+    summary_('Your shoot', [['Date', d.shoot.dateShort], ['Time', d.shoot.time], ['Where', d.shoot.location], ['Total', money_(d.price.total)], ['Deposit to hold your date', money_(d.price.deposit)]]) +
+    button_('Review and accept', link) +
+    p_('Once you accept, send the ' + money_(d.price.deposit) + ' deposit by Interac e-Transfer to <b>' + esc_(d.etransfer) + '</b> with <b>“' + esc_(d.reference) + '”</b> in the message. The ' + money_(d.price.balance) + ' balance is due on shoot day.') +
+    '<p style="margin:0;font-size:15px;line-height:1.6;">Any questions, just reply.<br><b>JR</b></p>';
+  return frame_('Contract ready', 'your contract, ' + first.toLowerCase() + '.', inner);
+}
+
+function contractText_(d, link, invoice) {
+  return [
+    'Hi ' + firstName_(d.client.name) + ',', '',
+    'Your contract for your ' + sessionPhrase_(d.session) + ' is ready. Read and accept it here:', link, '',
+    'Date: ' + d.shoot.dateShort, 'Time: ' + d.shoot.time, 'Where: ' + d.shoot.location,
+    'Total: ' + money_(d.price.total), 'Deposit to hold your date: ' + money_(d.price.deposit), '',
+    'Once you accept, send the deposit by Interac e-Transfer to ' + d.etransfer + ' with "' + d.reference + '" in the message. The balance is due on shoot day.',
+    'Invoice ' + invoice + ' is attached.', '', 'JR', CONFIG.ownerEmail,
+  ].join('\n');
+}
+
+/* ---------- client and JR: contract accepted ---------- */
+
+function acceptedClientEmail_(d, acc) {
+  const inner =
+    p_('Thanks for accepting your contract. A PDF copy is attached for your records.') +
+    summary_('Next: your deposit', [['Amount', money_(d.price.deposit)], ['Send by e-Transfer to', d.etransfer], ['Message', d.reference]]) +
+    p_('Your date is held as soon as the deposit arrives. I’ll confirm by email.') +
+    summary_('Your shoot', [['Date', d.shoot.dateShort], ['Time', d.shoot.time], ['Where', d.shoot.location], ['Balance on the day', money_(d.price.balance)]]) +
+    '<p style="margin:0;font-size:15px;line-height:1.6;">Talk soon,<br><b>JR</b></p>';
+  return frame_('Contract accepted', "you're all set.", inner);
+}
+
+function acceptedClientText_(d, acc) {
+  return ['Thanks for accepting your contract. A PDF copy is attached.', '',
+    'Next: send the ' + money_(d.price.deposit) + ' deposit by Interac e-Transfer to ' + d.etransfer + ' with "' + d.reference + '" in the message. Your date is held as soon as it arrives.', '',
+    'Shoot: ' + d.shoot.dateShort + ', ' + d.shoot.time + ', ' + d.shoot.location, 'Balance on the day: ' + money_(d.price.balance), '', 'JR', CONFIG.ownerEmail].join('\n');
+}
+
+function acceptedOwnerEmail_(d, acc) {
+  return frame_('Contract accepted', 'contract accepted.',
+    summary_(d.title, [['Accepted by', acc.name], ['When', acc.at], ['Contract', d.id], ['Shoot', d.shoot.dateShort + ', ' + d.shoot.time], ['Deposit to watch for', money_(d.price.deposit) + ' · “' + d.reference + '”']]) +
+    '<p style="margin:0;font-size:14px;color:' + C.muted + ';">The signed PDF is attached and saved in Drive (rojr client files › Contracts). Mark the deposit paid in the client manager when it arrives.</p>');
+}
+
+/* ---------- client: payment received ---------- */
+
+function paymentEmail_(c, which, amount, left) {
+  const isDeposit = which === 'deposit';
+  const rows = [['Amount', money_(amount)], ['Received', prettyDate_(c.paidOn)], ['Paid by', c.method]];
+  rows.push(['Still to pay', left > 0 ? money_(left) + (c.shootDate ? ', due ' + prettyDate_(c.shootDate) : '') : 'Nothing, you’re all paid up']);
+  const inner =
+    p_(isDeposit ? 'Your deposit arrived, so your date is officially held. Thank you!' : 'Your payment arrived. Thank you!') +
+    summary_('Receipt' + (c.invoice ? ' · invoice ' + c.invoice : ''), rows) +
+    (isDeposit && c.shootDate ? p_('See you on ' + esc_(prettyDate_(c.shootDate)) + (c.location ? ' at ' + esc_(c.location) : '') + '.') : '') +
+    '<p style="margin:0;font-size:15px;line-height:1.6;"><b>JR</b></p>';
+  return frame_('Payment received', 'thanks, ' + firstName_(c.name).toLowerCase() + '.', inner);
+}
+
+function paymentText_(c, which, amount, left) {
+  return ['Hi ' + firstName_(c.name) + ',', '',
+    (which === 'deposit' ? 'Your deposit arrived, so your date is officially held.' : 'Your payment arrived.') + ' Thank you!', '',
+    'Amount: ' + money_(amount), 'Received: ' + prettyDate_(c.paidOn), 'Paid by: ' + c.method,
+    'Still to pay: ' + (left > 0 ? money_(left) : 'nothing'), c.invoice ? 'Invoice: ' + c.invoice : '', '', 'JR', CONFIG.ownerEmail].filter((l) => l !== null).join('\n');
+}
