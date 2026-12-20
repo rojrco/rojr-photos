@@ -83,6 +83,13 @@ main { display: block; }
 .hero-tag { position: relative; margin: 40px 0 0; font-size: 15px; text-transform: uppercase; letter-spacing: .18em; color: var(--muted); }
 .hero-cap { position: absolute; right: var(--pad); bottom: 28px; margin: 0; font-size: 14px; color: #fff; background: rgba(0,0,0,.55); padding: 8px 14px; border-radius: 999px; opacity: 0; transition: opacity .4s; }
 .hero[data-active] .hero-cap { opacity: 1; }
+/* Homepage: the header floats over the hero, so the hero photos run to the top of the page. */
+.site-header.over { position: absolute; top: 0; left: 0; right: 0; z-index: 5; transition: color .4s; }
+.site-header.over ~ main .hero { padding-top: calc(112px + clamp(40px, 6vw, 96px)); min-height: calc(clamp(420px, 42vw, 600px) + 112px); }
+.site-header.over .pill { transition: color .4s, border-color .4s, background-color .4s; }
+body:has(.hero[data-active]) .site-header.over { color: #fff; }
+body:has(.hero[data-active]) .site-header.over .pill.on { background: #fff; color: var(--fg); border-color: #fff; }
+.hero-bg .shade { background: linear-gradient(180deg, rgba(0,0,0,.45), rgba(0,0,0,0) 28%), linear-gradient(90deg, rgba(0,0,0,.62), rgba(0,0,0,.25)); }
 .ico { display: inline-flex; align-items: center; justify-content: center; vertical-align: middle; width: clamp(120px, 14vw, 210px); height: clamp(56px, 6vw, 92px); margin: 0 .15em; border: 2.5px solid currentColor; border-radius: 999px; background: transparent; color: inherit; cursor: pointer; padding: 0; transition: background .3s, transform .3s; }
 .ico svg { width: clamp(32px, 3.6vw, 52px); height: clamp(32px, 3.6vw, 52px); fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .ico:hover, .ico[aria-pressed="true"] { background: rgba(255,255,255,.18); transform: scale(1.04); }
@@ -281,6 +288,7 @@ main { display: block; }
   .lgw { display: none; }
   /* Hero fills the screen under the header, leaving the first line of the intro band peeking out. */
   .hero { min-height: calc(100vh - 80px - var(--peek, 150px)); min-height: calc(100svh - 80px - var(--peek, 150px)); padding-block: 32px 40px; }
+  .site-header.over ~ main .hero { padding-top: calc(80px + 32px); min-height: calc(100vh - var(--peek, 150px)); min-height: calc(100svh - var(--peek, 150px)); }
   .band { padding-top: 32px; }
   :root { --band-r: 28px; }
   .hero-title { font-size: 8.4vw; }
