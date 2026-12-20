@@ -23,7 +23,7 @@ One folder per shoot: an `index.md` plus its photos. The folder name is the URL 
 - `order`: position in lists, lowest first. Renumber the others when inserting.
 - `cover`: filename of the cover photo in the folder. It opens the shoot page, so a landscape photo works best there.
 - `photos`: optional list of filenames to show. **Every gallery shows at most 10 photos, cover included** (`MAX_PHOTOS` in `src/lib/shoots.ts`, JR's rule). Without `photos`, it's the cover plus the next ones in filename order. Extra files in the folder are kept but not shown or published.
-- `featured`: `true` puts the shoot in the homepage bento ("Fresh from the lab"). Exactly 4 should be featured; the first 4 by `order` are used.
+- `featured`: `true` puts the shoot in the homepage bento ("Fresh from the lab"). Exactly 4 should be featured; the first 4 by `order` are used. Below the bento, the homepage lists the next 6 shoots by `order` that aren't featured, then a "See all N shoots" link to Work.
 - `hidden`: `true` removes the shoot from the site without deleting it.
 - Optional: `session`, `season`, `location` (shown in the details list).
 - Body: the story, in Markdown, in JR's words. Never invent details about clients or shoots; ask JR.

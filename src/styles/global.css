@@ -314,3 +314,5 @@ body:has(.hero[data-active]) .site-header.over .pill.on { background: #fff; colo
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
+
+.rows-more { display: flex; justify-content: center; margin: 28px 0 0; }
