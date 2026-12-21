@@ -64,6 +64,7 @@ const nav = [
     {current === 'home' && <script type="application/ld+json" set:html={JSON.stringify(business)} />}
     <meta name="theme-color" content="#ECE5D8" />
     <script is:inline>if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('motion');</script>
+    <slot name="head" />
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>

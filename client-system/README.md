@@ -110,6 +110,7 @@ Each booking (one row in Clients) can have a **Project** name, set in the client
 Set up and run from the client manager's **Waitlist** page:
 
 - **Mini sessions panel**: the on/off switch, and the day's settings (event name, date, location, first and last session, length, break, max people, how long before booking closes, price, what's included, deposit, hours to pay, the terms shown when booking, notes for the confirmation and reminder, and optional waitlist-only booking until a date). Saved in the Sheet's **Minis** tab.
+- **Speed**: the inquiry script remembers the Book page's view for 20 seconds (a new booking clears it), the page starts the check as it loads, and a returning visitor sees the last state at once while the live one loads. So switching minis on or off can take up to 20 seconds to show.
 - **Off**: the mini sessions card on the Book page is the waitlist, as before. **On**: the card shows the price and day with **Pick a time**, and the Book page shows the open times and a booking form. Times are made from the settings, minus anything booked or busy on hello@rojr.co's calendar.
 - **Booking**: holds the time on the calendar ("Mini: Name (unpaid)"), adds a row to **Mini bookings** marked Held, emails the client the e-Transfer details (the `e-Transfer email` setting) and emails JR.
 - **Mini bookings panel**: **Mark paid** sends the confirmation (with an add-to-calendar link); **Cancel** frees the time (let the client know yourself).

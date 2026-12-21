@@ -166,8 +166,23 @@ function minisFreeSlots_(s) {
 
 /* ---------- rojr.co: state and booking (inquiry script) ---------- */
 
-/** What the Book page needs. Never includes anyone's booking details. */
+const MINIS_CACHE_SECONDS = 20; // how stale the Book page's view can be; a booking clears it at once
+
+function minisCacheKey_(access) { return 'minis:' + (access ? 'a:' + String(access).slice(0, 40) : 'public'); }
+
+/** What the Book page needs, remembered briefly so most visits skip the calendar and Sheet. */
 function minisState_(access) {
+  const cache = CacheService.getScriptCache();
+  const key = minisCacheKey_(access);
+  const hit = cache.get(key);
+  if (hit) return JSON.parse(hit);
+  const out = minisStateFresh_(access);
+  try { cache.put(key, JSON.stringify(out), MINIS_CACHE_SECONDS); } catch (e) { console.error(e); }
+  return out;
+}
+
+/** What the Book page needs. Never includes anyone's booking details. */
+function minisStateFresh_(access) {
   const s = minisSettings_();
   if (!s.open || !minisAllSlots_(s).length) return { ok: true, open: false };
   const first = minisAt_(s.date, s.start);
@@ -227,6 +242,7 @@ function minisBook_(p) {
       'Calendar event': ev.getId() };
     minisTab_(MINI_BOOKINGS_TAB).appendRow(MINI_COLUMNS.map((k) => (k in row ? row[k] : '')));
     SpreadsheetApp.flush();
+    try { CacheService.getScriptCache().removeAll([minisCacheKey_(''), minisCacheKey_(String(p.access || ''))]); } catch (e) { console.error(e); }
     b = { id: id, name: name, email: email, phone: phone, people: people, notes: notes, start: slot.start, end: slot.end, amount: amount, payBy: payBy };
   } finally {
     lock.releaseLock();

@@ -8,6 +8,20 @@ const sessions = site.sessions.map((s) => ({ ...s, img: photo(s.shoot, s.photo) 
 const minis = site.minis ? { ...site.minis, img: photo(site.minis.shoot, site.minis.photo) } : null;
 ---
 <Base title="Book a shoot" current="book" description={`Book a photo session with ${site.name} in ${site.location}.`}>
+  {minis && site.formEndpoint && (
+    <Fragment slot="head">
+      <link rel="preconnect" href="https://script.google.com" />
+      <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin />
+      {/* Ask the inquiry script whether minis are on as early as possible; the page script picks this up. */}
+      <script is:inline define:vars={{ ep: site.formEndpoint }}>
+        try {
+          var a = new URLSearchParams(location.search).get('access') || '';
+          window.__rojrMinis = fetch(ep + '?minis=1&access=' + encodeURIComponent(a)).then(function (r) { return r.json(); });
+          window.__rojrMinis.catch(function () {});
+        } catch (e) {}
+      </script>
+    </Fragment>
+  )}
   <div class="wrap" style="padding-top:clamp(24px,4vw,56px)">
     <h1 class="page-title wide" data-reveal>Book a shoot</h1>
     <p class="lede" data-reveal style="--i:1">Pick a session, tell me what you have in mind, and I'll get back to you.</p>
@@ -187,11 +201,11 @@ const minis = site.minis ? { ...site.minis, img: photo(site.minis.shoot, site.mi
     const renderSlots = (slots: Slot[]) => {
       const box = $('[data-mb-slots]');
       box.replaceChildren();
-      chosen = '';
+      if (!slots.some((s) => s.start === chosen)) chosen = '';
       if (!slots.length) { box.append(Object.assign(document.createElement('p'), { className: 'muted', textContent: 'Every time is booked. Leave your email on the mini sessions card to hear about the next round.' })); return; }
       slots.forEach((s) => {
         const b = document.createElement('button');
-        b.type = 'button'; b.className = 'pill'; b.textContent = s.label; b.setAttribute('aria-pressed', 'false');
+        b.type = 'button'; b.className = 'pill'; b.textContent = s.label; b.setAttribute('aria-pressed', String(s.start === chosen));
         b.addEventListener('click', () => {
           chosen = s.start;
           box.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
@@ -199,11 +213,30 @@ const minis = site.minis ? { ...site.minis, img: photo(site.minis.shoot, site.mi
         box.append(b);
       });
     };
-    const load = async () => {
-      const r = await fetch(mb.dataset.endpoint + '?minis=1&access=' + encodeURIComponent(access)).then((x) => x.json());
-      if (!r.ok || !r.open) return;
+
+    const note = card?.querySelector<HTMLElement>('[data-minis-note]');
+    const noteText = note?.textContent || '';
+    // Back to the waitlist card (minis off, or before we know).
+    const reset = () => {
+      if (card) {
+        card.classList.remove('live');
+        card.querySelector<HTMLElement>('[data-minis]')!.hidden = false;
+        card.querySelector<HTMLElement>('[data-minis-live]')!.hidden = true;
+      }
+      if (note) note.textContent = noteText;
+      mb.hidden = true;
+    };
+
+    let shown = '';
+    let scrolled = false;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const apply = (r: any) => {
+      const key = JSON.stringify(r);
+      if (key === shown) return;
+      shown = key;
+      reset();
+      if (!r || !r.ok || !r.open) return;
       const e = r.event;
-      const note = card?.querySelector<HTMLElement>('[data-minis-note]');
       if (r.early) {
         if (note) note.textContent = `${e.name}: ${e.day}. Opens to everyone on ${r.opens}. On the list? Use the link in your email.`;
         return;
@@ -217,20 +250,43 @@ const minis = site.minis ? { ...site.minis, img: photo(site.minis.shoot, site.mi
         card.querySelector<HTMLElement>('[data-minis-live]')!.hidden = false;
         card.querySelector<HTMLElement>('[data-ml-price]')!.textContent = money(e.price);
         card.querySelector<HTMLElement>('[data-ml-details]')!.textContent = `${e.day} · ${e.length} min${e.includes ? ' · ' + e.includes : ''}${e.location ? ' · ' + e.location : ''}`;
+        card.classList.add('live');
       }
       $('[data-mb-name]').textContent = e.name;
       $('[data-mb-meta]').textContent = [e.day + ', ' + e.hours, e.location, `${e.length}-minute sessions · ${money(e.price)}${e.includes ? ' · ' + e.includes : ''}${e.people ? ' · up to ' + e.people + ' people' : ''}`].filter(Boolean).join('\n');
       const ppl = $<HTMLSelectElement>('[data-mb-people]');
+      const keep = ppl.value;
       ppl.replaceChildren();
       for (let i = 1; i <= (e.people || 6); i++) ppl.append(new Option(String(i), String(i)));
+      if (keep && Number(keep) <= (e.people || 6)) ppl.value = keep;
       $('[data-mb-pay]').textContent = (e.deposit > 0 ? `A ${money(e.deposit)} deposit by e-Transfer holds your time; the rest is due on the day.` : `Pay ${money(e.price)} by e-Transfer to confirm your time.`) + ` You'll have ${e.payHours} hours after booking.`;
       $('[data-mb-terms]').textContent = 'I agree: ' + e.terms;
       renderSlots(r.slots);
       const left = r.slots.length;
       $('[data-mb-left]').textContent = `Limited · one day only · ${left} ${left === 1 ? 'time' : 'times'} left`;
-      card?.classList.add('live');
       mb.hidden = false;
-      if (access || location.hash === '#minis' || location.hash === '#mini-times') mb.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      if (!scrolled && (access || location.hash === '#minis' || location.hash === '#mini-times')) {
+        scrolled = true;
+        mb.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    };
+
+    // Show the last state this browser saw right away, then replace it with the live one.
+    const KEY = 'rojr-minis';
+    if (!access) {
+      try {
+        const c = JSON.parse(localStorage.getItem(KEY) || 'null');
+        if (c && Date.now() - c.t < 12 * 3600e3) apply(c.r);
+      } catch { /* storage unavailable: just wait for the live state */ }
+    }
+    let early = (window as any).__rojrMinis as Promise<unknown> | undefined;
+    const load = async () => {
+      const p = early || fetch(mb.dataset.endpoint + '?minis=1&access=' + encodeURIComponent(access)).then((x) => x.json());
+      early = undefined;
+      const r = await p;
+      if (!r) return;
+      apply(r);
+      if (!access) { try { localStorage.setItem(KEY, JSON.stringify({ t: Date.now(), r })); } catch { /* ignore */ } }
     };
     load().catch(() => {});
 
