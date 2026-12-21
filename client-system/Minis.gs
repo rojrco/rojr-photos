@@ -201,7 +201,9 @@ function minisStateFresh_(access) {
     out.opens = minisWhen_(early);
     return out;
   }
-  out.slots = minisFreeSlots_(s).map((x) => ({ start: x.start.toISOString(), label: minisTime_(x.start) }));
+  // Every time of the day, with the ones already taken (or too soon to book) marked, never who took them.
+  const free = minisFreeSlots_(s).map((x) => x.start.getTime());
+  out.slots = minisAllSlots_(s).map((x) => ({ start: x.start.toISOString(), label: minisTime_(x.start), taken: free.indexOf(x.start.getTime()) === -1 }));
   return out;
 }
 

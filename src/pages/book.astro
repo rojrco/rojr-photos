@@ -192,7 +192,7 @@ const minis = site.minis ? { ...site.minis, img: photo(site.minis.shoot, site.mi
   // Mini sessions: when they're on (set in the client manager), the card and the booking section come alive.
   const mb = document.querySelector<HTMLElement>('[data-mini-book]');
   if (mb) {
-    type Slot = { start: string; label: string };
+    type Slot = { start: string; label: string; taken?: boolean };
     const $ = <T extends HTMLElement>(sel: string) => mb.querySelector<T>(sel)!;
     const access = new URLSearchParams(location.search).get('access') || '';
     const money = (n: number) => '$' + (n % 1 ? n.toFixed(2) : n);
@@ -201,14 +201,22 @@ const minis = site.minis ? { ...site.minis, img: photo(site.minis.shoot, site.mi
     const renderSlots = (slots: Slot[]) => {
       const box = $('[data-mb-slots]');
       box.replaceChildren();
-      if (!slots.some((s) => s.start === chosen)) chosen = '';
-      if (!slots.length) { box.append(Object.assign(document.createElement('p'), { className: 'muted', textContent: 'Every time is booked. Leave your email on the mini sessions card to hear about the next round.' })); return; }
+      if (!slots.some((s) => s.start === chosen && !s.taken)) chosen = '';
+      if (!slots.some((s) => !s.taken)) { box.append(Object.assign(document.createElement('p'), { className: 'muted', textContent: 'Every time is booked. Leave your email on the mini sessions card to hear about the next round.' })); return; }
       slots.forEach((s) => {
         const b = document.createElement('button');
-        b.type = 'button'; b.className = 'pill'; b.textContent = s.label; b.setAttribute('aria-pressed', String(s.start === chosen));
+        b.type = 'button'; b.className = 'pill'; b.textContent = s.label;
+        if (s.taken) {
+          b.disabled = true;
+          b.classList.add('taken');
+          b.setAttribute('aria-label', s.label + ', booked');
+          box.append(b);
+          return;
+        }
+        b.setAttribute('aria-pressed', String(s.start === chosen));
         b.addEventListener('click', () => {
           chosen = s.start;
-          box.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+          box.querySelectorAll('button:not(.taken)').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
         });
         box.append(b);
       });
@@ -241,7 +249,8 @@ const minis = site.minis ? { ...site.minis, img: photo(site.minis.shoot, site.mi
         if (note) note.textContent = `${e.name}: ${e.day}. Opens to everyone on ${r.opens}. On the list? Use the link in your email.`;
         return;
       }
-      if (!r.slots.length) {
+      const open = (r.slots as Slot[]).filter((x) => !x.taken).length;
+      if (!open) {
         if (note) note.textContent = `${e.name} on ${e.day} are fully booked. Leave your email to hear about the next round.`;
         return;
       }
@@ -262,7 +271,7 @@ const minis = site.minis ? { ...site.minis, img: photo(site.minis.shoot, site.mi
       $('[data-mb-pay]').textContent = (e.deposit > 0 ? `A ${money(e.deposit)} deposit by e-Transfer holds your time; the rest is due on the day.` : `Pay ${money(e.price)} by e-Transfer to confirm your time.`) + ` You'll have ${e.payHours} hours after booking.`;
       $('[data-mb-terms]').textContent = 'I agree: ' + e.terms;
       renderSlots(r.slots);
-      const left = r.slots.length;
+      const left = open;
       $('[data-mb-left]').textContent = `Limited · one day only · ${left} ${left === 1 ? 'time' : 'times'} left`;
       mb.hidden = false;
       if (!scrolled && (access || location.hash === '#minis' || location.hash === '#mini-times')) {

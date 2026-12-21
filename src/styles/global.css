@@ -257,6 +257,7 @@ body:has(.hero[data-active]) .site-header.over .pill.on { background: #fff; colo
 .slots .pill:hover { background: color-mix(in srgb, var(--on-accent) 14%, transparent); }
 .slots .pill[aria-pressed="true"], .slots .pill[aria-pressed="true"]:hover { background: var(--on-accent); color: var(--accent); border-color: var(--on-accent); }
 .slots .muted { color: var(--on-accent); }
+.slots .pill.taken, .slots .pill.taken:hover { text-decoration: line-through; text-decoration-thickness: 2px; opacity: .45; background: transparent; cursor: not-allowed; }
 .mini-book :focus-visible { outline-color: var(--on-accent); }
 .mini-book > .formbox { background: var(--card); color: var(--fg); }
 .mini-book > .formbox :focus-visible { outline-color: var(--accent); }
