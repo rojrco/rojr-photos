@@ -3,6 +3,10 @@
 <head>
 <base target="_top">
 <meta charset="utf-8">
+<script>
+  // Dark by default; the sidebar button switches and remembers it (when the browser allows storage).
+  (function () { var t = 'dark'; try { t = localStorage.getItem('rojr-manager-theme') || 'dark'; } catch (e) {} document.documentElement.setAttribute('data-theme', t); })();
+</script>
 <style>
 @font-face{font-family:"Dela Gothic One";src:url(https://www.rojr.co/fonts/dela-gothic-one-latin.woff2) format("woff2");font-display:swap}
 @font-face{font-family:Archivo;src:url(https://www.rojr.co/fonts/archivo-latin-variable.woff2) format("woff2");font-weight:100 900;font-display:swap}
@@ -180,6 +184,28 @@ dialog h2{margin:0 0 14px;font-size:24px}
 .mlegend i.b{background:var(--rust);border-color:var(--rust)}.mlegend i.x{border-color:var(--line)}
 .mprev .warn{margin-top:10px;font-size:13px}
 .mpill{display:inline-block;font-size:12px;font-weight:700;border-radius:999px;padding:3px 9px;background:#F3DDD3;color:var(--rust)}.mpill.paid{background:#DCEAD4;color:var(--green)}
+/* Dark mode (the default, so the manager never looks like the public site). The light Prairie look is one click away in the sidebar. */
+html[data-theme=dark]{color-scheme:dark;--bone:#161412;--card:#221F1B;--ink:#ECE5D8;--rust:#C9603F;--muted:#A69D8F;--line:#38332C;--soft:#4A443B;--green:#6FA37B}
+html[data-theme=dark] [data-status=New]{--sc:#E38D70;--st:#3B241C}
+html[data-theme=dark] [data-status=Chatted]{--sc:#8FB5D8;--st:#1D2A36}
+html[data-theme=dark] [data-status=Booked]{--sc:#BC9DD3;--st:#2C2334}
+html[data-theme=dark] [data-status=Shot]{--sc:#DBB465;--st:#33291A}
+html[data-theme=dark] [data-status=Editing]{--sc:#77C4BA;--st:#17302D}
+html[data-theme=dark] [data-status=Delivered]{--sc:#8EC69C;--st:#1C2E21}
+html[data-theme=dark] [data-status=Declined]{--sc:#E28C8C;--st:#3B1F1F}
+html[data-theme=dark] [data-status=Archived]{--sc:#A69D8F;--st:#2A2621}
+html[data-theme=dark] .col.new .colh .c,html[data-theme=dark] .steps button[aria-current=step]{color:#161412}
+html[data-theme=dark] .steps button[aria-current=step]::before{background:#161412}
+html[data-theme=dark] .card.done{border-color:#4A443B;border-left-color:var(--sc)}
+html[data-theme=dark] .btn.rust:hover{background:#B0512F}
+html[data-theme=dark] .mpill{background:#3B241C}html[data-theme=dark] .mpill.paid{background:#1C2E21}
+html[data-theme=dark] .mswitch input::after{background:#ECE5D8}
+html[data-theme=dark] dialog::backdrop{background:rgba(0,0,0,.6)}
+html[data-theme=dark] .glass{background:linear-gradient(180deg,rgba(44,40,35,.72),rgba(22,20,18,.6));border-color:rgba(255,255,255,.12);box-shadow:0 12px 32px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.08)}
+html[data-theme=dark] .tabbar .lens{background:rgba(255,255,255,.1);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){html[data-theme=dark] .glass{background:rgba(34,31,27,.97)}}
+.themebtn{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:8px;margin-top:12px;font-size:13px;font-weight:600;color:var(--ink);padding:7px 12px;border:1.5px solid var(--line);border-radius:999px}
+.themebtn:hover{border-color:var(--ink)}
 </style>
 </head>
 <body>
@@ -187,7 +213,7 @@ dialog h2{margin:0 0 14px;font-size:24px}
   <nav class="side" aria-label="Main">
     <span class="brand"><svg width="38" height="38" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#A8432A"/><g transform="translate(13 15.4) scale(.32)" fill="#ECE5D8"><path d="M15.62,18.98v7.45c0,2.21,1.79,4,4,4h11.96c3.85,0,6.98,3.12,6.98,6.98h0c0,10.89-8.83,19.72-19.72,19.72h-1.35c-2.21,0-4,1.79-4,4v8c0,2.21,1.79,4,4,4h1.35c19.73,0,35.72-15.99,35.72-35.72v-12.43c0-5.52-4.48-10-10-10h-6s-18.94,0-18.94,0c-2.21,0-4,1.79-4,4Z"/><path d="M101.22,14.88h-40.52c-2.21,0-4,1.79-4,4v8c0,2.21,1.79,4,4,4h25.46c1.57,0,2.85,1.27,2.850,2.85h0c0,1.57-1.27,2.85-2.85,2.85h-12.8c-1.57,0-2.85,1.27-2.85,2.85v5.15c0,15.01,14.27,28.3,30.39,29.86,1.69.16,3.16-1.14,3.16-2.84v-10.38c0-1.42-1.04-2.61-2.44-2.81-2.19-.32-4.43-1.03-6.46-2.04-1.89-.93-1.19-3.79.91-3.79h5.15c1.57,0,2.85-1.27,2.85-2.85V17.73c0-1.57-1.27-2.85-2.85-2.85Z"/></g></svg>clients</span>
     <div class="navl" id="nav"></div>
-    <div class="foot">Synced with the<br><a id="sheetLink" href="#" target="_blank" rel="noopener">rojr clients</a> Sheet</div>
+    <div class="foot">Synced with the<br><a id="sheetLink" href="#" target="_blank" rel="noopener">rojr clients</a> Sheet<br><button type="button" class="themebtn" id="themeBtn"></button></div>
   </nav>
   <main id="main"><p class="loading">Loading clients…</p></main>
 </div>
@@ -237,6 +263,14 @@ function run(fn, ...args) {
     r[fn](...args);
   });
 }
+function themeLabel() { const b = document.getElementById('themeBtn'); if (b) b.textContent = document.documentElement.getAttribute('data-theme') === 'dark' ? '☀ Light mode' : '☾ Dark mode'; }
+function toggleTheme() {
+  const t = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', t);
+  try { localStorage.setItem('rojr-manager-theme', t); } catch (e) {}
+  themeLabel();
+}
+document.addEventListener('DOMContentLoaded', () => { themeLabel(); const b = document.getElementById('themeBtn'); if (b) b.addEventListener('click', toggleTheme); });
 function toast(msg, err) {
   const t = document.getElementById('toast');
   t.textContent = msg; t.className = 'toast on' + (err ? ' err' : '');
