@@ -10,6 +10,9 @@
  * private code (doGet ?contract=) and posts the client's acceptance here, which
  * saves a signed PDF to Drive and emails it to the client and JR.
  *
+ * Mini sessions (Minis.gs): the Book page reads the minis state (doGet ?minis=1) and books a
+ * time here (kind=minibook).
+ *
  * Phase 4 adds galleries: rojr.co/gallery reads a gallery by its code (doGet
  * ?gallery=) and posts the client's favourites here (kind=fav).
  *
@@ -74,6 +77,9 @@ function setup() {
 
 /** The contract page asks for a contract here (?contract=<code>). Otherwise a quick check that the web app is live. */
 function doGet(e) {
+  if (e && e.parameter && e.parameter.minis) {
+    try { return json_(minisState_(String(e.parameter.access || ''))); } catch (err) { console.error(err); return json_({ ok: false }); }
+  }
   const gcode = String((e && e.parameter && e.parameter.gallery) || '');
   if (gcode) return galleryJson_(gcode);
   const code = String((e && e.parameter && e.parameter.contract) || '');
@@ -90,6 +96,7 @@ function doPost(e) {
   try {
     if (p.kind === 'accept') return handleAccept_(p);
     if (p.kind === 'fav') return handleFavourite_(p);
+    if (p.kind === 'minibook') return json_(minisBook_(p));         // mini session booking (Minis.gs)
     if (p.website) return ok_();                                   // honeypot filled in: a bot
     if (Number(p.t || 0) < CONFIG.minFillMs) return ok_();          // filled too fast: a bot
     const email = clean_(p.email, 200).toLowerCase();

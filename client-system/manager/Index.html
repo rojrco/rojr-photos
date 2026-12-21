@@ -160,6 +160,16 @@ dialog h2{margin:0 0 14px;font-size:24px}
   .tools-sm{display:flex;margin-top:18px}
   .hide-sm{display:none}
 }
+/* mini sessions panel */
+.mswitch{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 16px;border:1.5px solid var(--ink);border-radius:16px;margin-bottom:12px}
+.mswitch strong{display:block;font-size:16px}.mswitch span{font-size:13px;color:var(--muted)}
+.mswitch input{appearance:none;-webkit-appearance:none;width:54px;height:30px;border-radius:999px;background:var(--soft);position:relative;cursor:pointer;flex:none;transition:background .2s;margin:0}
+.mswitch input::after{content:'';position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .2s}
+.mswitch input:checked{background:var(--green)}.mswitch input:checked::after{transform:translateX(24px)}
+.mgroup{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--rust);margin:18px 0 8px}
+.mstats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:6px}
+.mstats div{background:var(--bone);border-radius:12px;padding:10px 12px;font-size:12px;color:var(--muted)}.mstats b{display:block;font-size:20px;color:var(--ink)}
+.mpill{display:inline-block;font-size:12px;font-weight:700;border-radius:999px;padding:3px 9px;background:#F3DDD3;color:var(--rust)}.mpill.paid{background:#DCEAD4;color:var(--green)}
 </style>
 </head>
 <body>
@@ -574,7 +584,13 @@ function waitlistPage() {
     return h('div', null, head('Mini session signups'), h('p', { class: 'loading' }, 'Loading…'));
   }
   const fresh = S.waitlist.filter((x) => !x.notified).length;
-  const m = S.minis || (S.minis = { heading: 'minis are open.', subject: 'Mini sessions are open', message: '', button: 'Book a mini session', link: 'https://www.rojr.co/book/' });
+  const m = S.minis || (S.minis = { heading: 'minis are open.', subject: 'Mini sessions are open', message: '', button: 'Book a mini session', link: 'https://www.rojr.co/book/#minis' });
+  // Once the mini day is set up, start the email from it: the link carries the early access code while waitlist-only booking is on.
+  if (S.mini && !S.minisPrefilled) {
+    S.minisPrefilled = true;
+    m.link = S.mini.link;
+    if (!m.message && S.mini.summary) m.message = S.mini.summary + '\n\nBook your time on the Book page. ' + (S.mini.early ? 'You get first pick: booking opens to everyone on ' + S.mini.early + '.' : 'Spots go fast.');
+  }
   const inp = (key, label, type, ph) => {
     const el = type === 'textarea' ? h('textarea', { id: 'm_' + key, placeholder: ph || '' }) : h('input', { id: 'm_' + key, placeholder: ph || '' });
     el.value = m[key] || ''; el.addEventListener('input', () => { m[key] = el.value; });
@@ -590,6 +606,7 @@ function waitlistPage() {
   return h('div', null, head(S.waitlist.length + (S.waitlist.length === 1 ? ' person' : ' people') + ' · ' + fresh + ' not emailed yet'),
     h('div', { class: 'grid' },
       h('div', { class: 'stack' },
+        minisPanel(),
         h('section', { class: 'panel' }, h('h2', null, 'minis are open email'),
           inp('heading', 'Big heading', 'text'), inp('subject', 'Subject line', 'text'),
           inp('message', 'Message (dates, place, length, photos, price)', 'textarea', 'When and where the minis are, how long each one is, how many photos, the price, and how to book. A blank line starts a new paragraph.'),
@@ -606,7 +623,79 @@ function waitlistPage() {
               run('sendMinis', m, all.checked).then((sent) => run('getWaitlist').then((l) => { S.waitlist = l; render(); toast('Sent to ' + sent); })).catch(fail);
             } }, 'Send to ' + fresh + ' ' + (fresh === 1 ? 'person' : 'people')))),
         h('section', { class: 'panel' }, h('h2', null, 'preview'), frame)),
-      h('div', { class: 'stack' }, h('section', { class: 'panel' }, h('h2', null, 'people'), table))));
+      h('div', { class: 'stack' }, minisBookingsPanel(), h('section', { class: 'panel' }, h('h2', null, 'people'), table))));
+}
+
+/* ---------- mini sessions: settings, on/off and bookings ---------- */
+function loadMinis() {
+  if (S.miniLoading) return;
+  S.miniLoading = true;
+  run('getMinis').then((d) => { S.mini = d; S.miniLoading = false; if (S.view === 'waitlist') render(); }).catch((e) => { S.miniLoading = false; fail(e); });
+}
+function minisPanel() {
+  const d = S.mini;
+  if (!d) { loadMinis(); return h('section', { class: 'panel' }, h('h2', null, 'mini sessions'), h('p', { class: 'loading' }, 'Loading…')); }
+  const v = S.miniDraft || (S.miniDraft = Object.assign({}, d.settings));
+  const save = (patch, btn) => {
+    if (btn) btn.disabled = true;
+    toast('Saving…');
+    run('saveMinis', Object.assign({}, v, patch || {})).then((x) => {
+      S.mini = x; S.miniDraft = null; S.minisPrefilled = false; render(); toast(patch && 'open' in patch ? (x.settings.open ? 'Minis are on' : 'Minis are off') : 'Saved');
+    }).catch((e) => { if (btn) btn.disabled = false; S.miniDraft = null; render(); fail(e); });
+  };
+  const sw = h('input', { type: 'checkbox', role: 'switch', 'aria-label': 'Minis are open', checked: d.settings.open, onchange: (e) => save({ open: e.target.checked }) });
+  const st = d.stats;
+  const field = (f) => {
+    const id = 'mi_' + f.key;
+    let el;
+    if (f.type === 'textarea') el = h('textarea', { id, style: 'min-height:84px' });
+    else el = h('input', { id, type: { date: 'date', time: 'time', number: 'number', datetime: 'datetime-local' }[f.type] || 'text', readonly: f.type === 'readonly' });
+    el.value = f.type === 'datetime' ? String(v[f.key] || '').replace(' ', 'T') : (v[f.key] == null ? '' : v[f.key]);
+    el.addEventListener('input', () => { v[f.key] = f.type === 'number' ? (el.value === '' ? '' : Number(el.value)) : el.value; });
+    return h('div', { class: 'f' + (f.type === 'textarea' ? ' full' : '') }, h('label', { for: id }, f.label), el);
+  };
+  const groups = [];
+  d.fields.filter((f) => f.group && !(f.type === 'readonly' && !v[f.key])).forEach((f) => {
+    let g = groups.find((x) => x.name === f.group);
+    if (!g) groups.push(g = { name: f.group, fields: [] });
+    g.fields.push(f);
+  });
+  const saveBtn = h('button', { class: 'btn rust sm', onclick: (e) => save(null, e.currentTarget) }, 'Save');
+  return h('section', { class: 'panel' }, h('h2', null, 'mini sessions'),
+    h('label', { class: 'mswitch' }, h('div', null, h('strong', null, d.settings.open ? 'Minis are on' : 'Minis are off'),
+      h('span', null, d.settings.open ? 'The Book page shows the open times' + (d.early ? ' (waitlist only until ' + d.early + ')' : '') + '.' : 'The Book page shows the waitlist.')), sw),
+    h('div', { class: 'mstats' },
+      h('div', null, h('b', null, st.free + ' / ' + st.total), 'times open'),
+      h('div', null, h('b', null, st.held), 'waiting on payment'),
+      h('div', null, h('b', null, st.paid), 'paid')),
+    st.problem ? h('p', { class: 'warn' }, st.problem) : null,
+    d.early ? h('p', { class: 'note' }, 'Waitlist-only booking is on. The "minis are open" email below already uses the early access link.') : null,
+    groups.map((g) => h('div', null, h('p', { class: 'mgroup' }, g.name),
+      h('div', { class: 'two', style: 'grid-template-columns:repeat(auto-fit,minmax(180px,1fr))' }, g.fields.filter((f) => f.type !== 'textarea').map(field)),
+      g.fields.filter((f) => f.type === 'textarea').map(field))),
+    h('div', { class: 'acts' }, saveBtn));
+}
+function minisBookingsPanel() {
+  const d = S.mini;
+  if (!d) return null;
+  const act = (b, status) => {
+    const q = status === 'Paid'
+      ? 'Mark ' + b.name + ' paid (' + money(b.amount) + ')? They get the confirmation email.'
+      : 'Cancel ' + b.name + '’s mini on ' + b.day + ' at ' + b.time + '? The time opens up again. They aren’t emailed, so let them know.';
+    if (!confirm(q)) return;
+    toast('Saving…');
+    run('setMiniStatus', b.id, status).then((x) => { S.mini = x; S.miniDraft = null; render(); toast(status === 'Paid' ? 'Confirmation sent' : 'Cancelled'); }).catch(fail);
+  };
+  const rows = d.bookings.map((b) => h('tr', null,
+    h('td', null, h('strong', null, b.time), h('div', { class: 'note' }, b.day)),
+    h('td', null, b.name, h('div', { class: 'note' }, [b.email, b.phone, b.people + (Number(b.people) === 1 ? ' person' : ' people')].filter(Boolean).join(' · ')), b.notes ? h('div', { class: 'note' }, b.notes) : null),
+    h('td', null, b.status === 'Paid' ? h('span', { class: 'mpill paid' }, 'Paid') : h('span', { class: 'mpill' }, money(b.amount) + ' by ' + b.payBy),
+      h('div', { class: 'acts', style: 'margin-top:6px;gap:6px' },
+        b.status === 'Held' ? h('button', { class: 'btn sm', onclick: () => act(b, 'Paid') }, 'Mark paid') : null,
+        h('button', { class: 'btn sm', onclick: () => act(b, 'Cancelled') }, 'Cancel')))));
+  return h('section', { class: 'panel' }, h('h2', null, 'mini bookings'),
+    rows.length ? h('table', { class: 'list' }, h('tbody', null, rows)) : h('p', { class: 'note' }, 'No upcoming mini bookings yet.'),
+    h('p', { class: 'note' }, 'Holds that aren’t paid in time are released automatically, and paid clients get a reminder 2 days before.'));
 }
 
 function galleryPanel(c, due, lateBy) {

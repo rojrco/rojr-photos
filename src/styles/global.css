@@ -244,6 +244,16 @@ body:has(.hero[data-active]) .site-header.over .pill.on { background: #fff; colo
 .sent .h2 { margin: 0; text-transform: lowercase; font-size: clamp(36px, 5vw, 64px); line-height: 1; }
 .sent p { margin: 0; font-size: 17px; line-height: 1.6; }
 .sent:focus { outline: none; }
+.mini-book .h2 { margin-top: 0; }
+.mb-meta { white-space: pre-line; font-size: 17px; line-height: 1.6; color: var(--muted); margin: 0 0 28px; }
+.mb-label { font-size: 15px; font-weight: 600; margin: 0 0 12px; }
+.slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; }
+.slots .pill { min-height: 48px; font-size: 15px; padding: 0 12px; text-transform: lowercase; }
+.mb-agree { display: flex; gap: 12px; align-items: flex-start; font-size: 15px; line-height: 1.5; }
+.mb-agree input { width: 22px; height: 22px; margin-top: 1px; accent-color: var(--accent); flex-shrink: 0; }
+.mb-error { color: var(--accent); font-weight: 600; }
+.mb-error:empty { display: none; }
+.sc.mini .pill { align-self: flex-start; }
 .faq { max-width: 900px; }
 .faq details { border-top: 2px solid var(--fg); padding: 22px 0; }
 .faq details:last-child { border-bottom: 2px solid var(--fg); }
