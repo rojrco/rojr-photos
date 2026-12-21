@@ -44,14 +44,14 @@ const MINIS_FIELDS = [
 
 /* ---------- Sheet ---------- */
 
-function minisBook_() {
+function minisSS_() {
   const id = PropertiesService.getScriptProperties().getProperty('SHEET_ID');
   if (!id) throw new Error('Run setup() first.');
   return SpreadsheetApp.openById(id);
 }
 
 function minisTab_(name) {
-  const ss = minisBook_();
+  const ss = minisSS_();
   let sh = ss.getSheetByName(name);
   if (!sh) {
     sh = ss.insertSheet(name);
