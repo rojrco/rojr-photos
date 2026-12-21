@@ -104,3 +104,16 @@ Each booking (one row in Clients) can have a **Project** name, set in the client
 - Email wording and prices: edit the **Settings** tab in the "rojr clients" Sheet. `{first_name}` and `{session}` fill in automatically. No code change needed.
 - Code changes: Claude updates the files here; paste them into the matching Apps Script project (inquiries: the standalone "rojr client system"; client manager: Extensions › Apps Script in the Sheet), then **Deploy › Manage deployments › Edit (pencil) › Version: New version › Deploy**. The web app URL stays the same.
 - If the script is ever unreachable, the Book page falls back to opening the visitor's email app, so no inquiry is lost.
+
+## Mini sessions
+
+Set up and run from the client manager's **Waitlist** page:
+
+- **Mini sessions panel**: the on/off switch, and the day's settings (event name, date, location, first and last session, length, break, max people, how long before booking closes, price, what's included, deposit, hours to pay, the terms shown when booking, notes for the confirmation and reminder, and optional waitlist-only booking until a date). Saved in the Sheet's **Minis** tab.
+- **Off**: the mini sessions card on the Book page is the waitlist, as before. **On**: the card shows the price and day with **Pick a time**, and the Book page shows the open times and a booking form. Times are made from the settings, minus anything booked or busy on hello@rojr.co's calendar.
+- **Booking**: holds the time on the calendar ("Mini: Name (unpaid)"), adds a row to **Mini bookings** marked Held, emails the client the e-Transfer details (the `e-Transfer email` setting) and emails JR.
+- **Mini bookings panel**: **Mark paid** sends the confirmation (with an add-to-calendar link); **Cancel** frees the time (let the client know yourself).
+- **Hourly timer** (`minisHourly`, installed on the first save): releases holds that weren't paid in time (and emails the client), and sends paid clients a reminder 2 days before.
+- **Waitlist first**: set "Waitlist-only until". The "minis are open" email then links to the Book page with a private access code; everyone else sees when booking opens.
+
+Files: `Minis.gs` goes in **both** scripts (like `Emails.gs`); `manager/MinisAdmin.gs` in the client manager only. The inquiry script answers `doGet ?minis=1` and `doPost kind=minibook`.
