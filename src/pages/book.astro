@@ -50,6 +50,7 @@ const minis = site.minis ? { ...site.minis, img: photo(site.minis.shoot, site.mi
     {minis && site.formEndpoint && (
       <section class="section book-grid mini-book" id="mini-times" data-mini-book data-endpoint={site.formEndpoint} hidden>
         <div>
+          <p class="mb-flag"><span class="mb-dot" aria-hidden="true"></span><span data-mb-left>Limited spots</span></p>
           <h2 class="h2 wide" data-mb-name>Mini sessions</h2>
           <p class="mb-meta" data-mb-meta></p>
           <p class="mb-label">Pick a time</p>
@@ -225,6 +226,9 @@ const minis = site.minis ? { ...site.minis, img: photo(site.minis.shoot, site.mi
       $('[data-mb-pay]').textContent = (e.deposit > 0 ? `A ${money(e.deposit)} deposit by e-Transfer holds your time; the rest is due on the day.` : `Pay ${money(e.price)} by e-Transfer to confirm your time.`) + ` You'll have ${e.payHours} hours after booking.`;
       $('[data-mb-terms]').textContent = 'I agree: ' + e.terms;
       renderSlots(r.slots);
+      const left = r.slots.length;
+      $('[data-mb-left]').textContent = `Limited · one day only · ${left} ${left === 1 ? 'time' : 'times'} left`;
+      card?.classList.add('live');
       mb.hidden = false;
       if (access || location.hash === '#minis' || location.hash === '#mini-times') mb.scrollIntoView({ behavior: 'smooth', block: 'start' });
     };

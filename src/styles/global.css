@@ -244,15 +244,29 @@ body:has(.hero[data-active]) .site-header.over .pill.on { background: #fff; colo
 .sent .h2 { margin: 0; text-transform: lowercase; font-size: clamp(36px, 5vw, 64px); line-height: 1; }
 .sent p { margin: 0; font-size: 17px; line-height: 1.6; }
 .sent:focus { outline: none; }
+.mini-book { background: var(--accent); color: var(--on-accent); border-radius: var(--band-r); padding: clamp(28px, 5vw, 64px); align-items: flex-start; }
 .mini-book .h2 { margin-top: 0; }
-.mb-meta { white-space: pre-line; font-size: 17px; line-height: 1.6; color: var(--muted); margin: 0 0 28px; }
+.mb-flag { display: inline-flex; align-items: center; gap: 10px; margin: 0 0 20px; padding: 8px 16px; border: 2px solid currentColor; border-radius: 999px; font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; }
+.mb-dot { width: 9px; height: 9px; border-radius: 50%; background: currentColor; animation: mb-pulse 1.6s ease-in-out infinite; }
+@keyframes mb-pulse { 50% { opacity: .25; } }
+@media (prefers-reduced-motion: reduce) { .mb-dot { animation: none; } }
+.mb-meta { white-space: pre-line; font-size: 17px; line-height: 1.6; color: color-mix(in srgb, var(--on-accent) 82%, transparent); margin: 0 0 28px; }
 .mb-label { font-size: 15px; font-weight: 600; margin: 0 0 12px; }
 .slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; }
-.slots .pill { min-height: 48px; font-size: 15px; padding: 0 12px; text-transform: lowercase; }
+.slots .pill { min-height: 48px; font-size: 15px; padding: 0 12px; text-transform: lowercase; color: var(--on-accent); border-color: var(--on-accent); }
+.slots .pill:hover { background: color-mix(in srgb, var(--on-accent) 14%, transparent); }
+.slots .pill[aria-pressed="true"], .slots .pill[aria-pressed="true"]:hover { background: var(--on-accent); color: var(--accent); border-color: var(--on-accent); }
+.slots .muted { color: var(--on-accent); }
+.mini-book :focus-visible { outline-color: var(--on-accent); }
+.mini-book > .formbox { background: var(--card); color: var(--fg); }
+.mini-book > .formbox :focus-visible { outline-color: var(--accent); }
 .mb-agree { display: flex; gap: 12px; align-items: flex-start; font-size: 15px; line-height: 1.5; }
 .mb-agree input { width: 22px; height: 22px; margin-top: 1px; accent-color: var(--accent); flex-shrink: 0; }
 .mb-error { color: var(--accent); font-weight: 600; }
 .mb-error:empty { display: none; }
+.sc.mini.live { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.sc.mini.live .dt { color: color-mix(in srgb, var(--on-accent) 82%, transparent); }
+.sc.mini.live .pill.on { background: var(--on-accent); color: var(--accent); border-color: var(--on-accent); }
 .sc.mini .pill { align-self: flex-start; }
 .faq { max-width: 900px; }
 .faq details { border-top: 2px solid var(--fg); padding: 22px 0; }
