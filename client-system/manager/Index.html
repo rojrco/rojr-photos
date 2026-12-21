@@ -689,44 +689,43 @@ function minisPanel() {
       g.name === 'The day' ? h('div', null, h('p', { class: 'mgroup' }, 'Session times preview'), preview) : null)),
     h('div', { class: 'acts' }, saveBtn));
 }
-/* The session times the current (unsaved) settings make, with bookings and calendar clashes marked. */
+/* The session times the current (unsaved) settings make, with bookings and calendar clashes marked.
+   All in Winnipeg clock minutes from the server, so the browser's time zone never matters. */
 function minisPreview(v, d) {
-  const tm = (x) => { let hr = x.getHours(); const m = x.getMinutes(); const ap = hr >= 12 ? 'pm' : 'am'; hr = hr % 12 || 12; return hr + ':' + String(m).padStart(2, '0') + ' ' + ap; };
+  const hm = (t) => { const m = /^(\d{1,2}):(\d{2})/.exec(t || ''); return m ? +m[1] * 60 + +m[2] : NaN; };
+  const tm = (min) => { let hr = Math.floor(min / 60) % 24; const mm = min % 60; const ap = hr >= 12 ? 'pm' : 'am'; hr = hr % 12 || 12; return hr + ':' + String(mm).padStart(2, '0') + ' ' + ap; };
+  const day = (ymd) => { const [y, m, dd] = ymd.split('-').map(Number); return Date.UTC(y, m - 1, dd) / 6e4; };
   const len = Number(v.length), gap = Math.max(0, Number(v.gap) || 0);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(v.date || '')) return [h('p', { class: 'sum' }, 'Pick a date to see the session times.')];
-  if (!v.start || !v.end || !(len > 0)) return [h('p', { class: 'sum' }, 'Add the first start time, last end time and session length.')];
-  const from = new Date(v.date + 'T' + v.start).getTime(), to = new Date(v.date + 'T' + v.end).getTime();
+  const from = hm(v.start), to = hm(v.end);
+  if (isNaN(from) || isNaN(to) || !(len > 0)) return [h('p', { class: 'sum' }, 'Add the first start time, last end time and session length.')];
   const slots = [];
-  for (let t = from; t + len * 6e4 <= to; t += (len + gap) * 6e4) slots.push({ s: t, e: t + len * 6e4 });
+  for (let t = from; t + len <= to; t += len + gap) slots.push({ s: t, e: t + len });
   if (!slots.length) return [h('p', { class: 'warn' }, 'These times don’t fit a single session. Check the start, end and length.')];
-  const iv = (a, b) => ({ s: new Date(a).getTime(), e: new Date(b).getTime() });
-  const booked = d.bookings.map((b) => Object.assign(iv(b.startIso, b.endIso), { b }));
-  const cal = d.calendar && d.calendar.date === v.date ? d.calendar.events.map((c) => Object.assign(iv(c.start, c.end), { c })) : null;
-  const cutoff = Date.now() + (Number(v.notice) || 0) * 36e5;
-  const hit = (x, list) => (list || []).find((y) => x.s < y.e && y.s < x.e);
+  const sameDay = d.bookings.filter((b) => b.ymd === v.date).map((b) => ({ s: b.sMin, e: b.eMin, b }));
+  const calKnown = !!(d.calendar && d.calendar.date === v.date);
+  const cal = calKnown ? d.calendar.events.map((c) => ({ s: c.sMin, e: c.eMin, c })) : [];
+  const cutoff = d.now ? day(d.now.ymd) + d.now.min + (Number(v.notice) || 0) * 60 : -Infinity;
+  const hit = (x, list) => list.find((y) => x.s < y.e && y.s < x.e);
   const counts = { open: 0, booked: 0, busy: 0, closed: 0 };
   const chips = slots.map((x) => {
-    const b = hit(x, booked), c = !b && hit(x, cal);
-    const kind = b ? 'booked' : c ? 'busy' : x.s < cutoff ? 'closed' : 'open';
+    const b = hit(x, sameDay), c = !b && hit(x, cal);
+    const kind = b ? 'booked' : c ? 'busy' : day(v.date) + x.s < cutoff ? 'closed' : 'open';
     counts[kind]++;
     const why = b ? 'Booked: ' + b.b.name : c ? 'On your calendar: ' + c.c.title : kind === 'closed' ? 'Past the booking cutoff' : 'Open';
-    return h('span', { class: 'mslot ' + kind, title: why }, tm(new Date(x.s)));
+    return h('span', { class: 'mslot ' + kind, title: why }, tm(x.s));
   });
-  const last = new Date(slots[slots.length - 1].e);
-  const parts = [slots.length + (slots.length === 1 ? ' session' : ' sessions') + ', ' + tm(new Date(slots[0].s)) + ' to ' + tm(last), counts.open + ' open'];
+  const parts = [slots.length + (slots.length === 1 ? ' session' : ' sessions') + ', ' + tm(slots[0].s) + ' to ' + tm(slots[slots.length - 1].e), counts.open + ' open'];
   if (counts.booked) parts.push(counts.booked + ' booked');
   if (counts.busy) parts.push(counts.busy + ' busy on your calendar');
   if (counts.closed) parts.push(counts.closed + ' past the cutoff');
   const out = [h('p', { class: 'sum' }, parts.join(' · ')), h('div', { class: 'mslots' }, chips),
     h('div', { class: 'mlegend' }, h('span', null, h('i'), 'open'), h('span', null, h('i', { class: 'b' }), 'booked'), h('span', null, h('i', { class: 'x' }), 'not bookable'))];
   // Bookings these settings would leave out of step: a different day, or a time that isn't one of the sessions.
-  const odd = d.bookings.filter((b) => {
-    const s = new Date(b.startIso).getTime();
-    return !slots.some((x) => x.s === s);
-  });
+  const odd = d.bookings.filter((b) => b.ymd !== v.date || !slots.some((x) => x.s === b.sMin));
   if (odd.length) out.push(h('p', { class: 'warn' }, (odd.length === 1 ? '1 booking doesn’t' : odd.length + ' bookings don’t') + ' match these session times: ' +
     odd.map((b) => b.name + ' (' + b.day + ', ' + b.time + ')').join(', ') + '. Their time stays as booked; let them know if it needs to change.'));
-  if (!cal) out.push(h('p', { class: 'note', style: 'margin:10px 0 0' }, 'Save to check this date against your calendar.'));
+  if (!calKnown) out.push(h('p', { class: 'note', style: 'margin:10px 0 0' }, 'Save to check this date against your calendar.'));
   return out;
 }
 function minisBookingsPanel() {

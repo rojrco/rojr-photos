@@ -25,11 +25,13 @@ function getMinis() {
       people: b.People, notes: String(b.Notes || ''), status: String(b.Status), amount: Number(b.Amount) || 0,
       event: String(b.Event || ''), day: minisFmt_(b.Start, 'EEE, MMM d'), time: minisTime_(b.Start),
       payBy: b['Pay by'] instanceof Date ? minisFmt_(b['Pay by'], 'EEE h:mm a') : '',
-      startIso: b.Start.toISOString(), endIso: b.End instanceof Date ? b.End.toISOString() : b.Start.toISOString(),
+      // Winnipeg wall-clock date and minutes, so the page's preview never depends on the browser's time zone.
+      ymd: minisFmt_(b.Start, 'yyyy-MM-dd'), sMin: minisMin_(b.Start), eMin: minisMin_(b.End instanceof Date ? b.End : b.Start),
     }));
   const early = minisEarly_(s);
   return {
     calendar: minisCalendarBusy_(s.date, bookings),
+    now: { ymd: minisFmt_(new Date(), 'yyyy-MM-dd'), min: minisMin_(new Date()) },
     fields: MINIS_FIELDS,
     settings: s,
     stats: {
@@ -136,13 +138,19 @@ function minisCalendarBusy_(date, bookings) {
     const from = minisAt_(date, '00:00'), to = new Date(from.getTime() + 864e5);
     const events = CalendarApp.getDefaultCalendar().getEvents(from, to)
       .filter((e) => !e.isAllDayEvent() && e.getMyStatus() !== CalendarApp.GuestStatus.NO && ids.indexOf(e.getId()) === -1)
-      .map((e) => ({ start: e.getStartTime().toISOString(), end: e.getEndTime().toISOString(), title: e.getTitle() }));
+      .map((e) => ({
+        sMin: e.getStartTime() < from ? 0 : minisMin_(e.getStartTime()),
+        eMin: e.getEndTime() >= to ? 1440 : minisMin_(e.getEndTime()),
+        title: e.getTitle(),
+      }));
     return { date: date, events: events };
   } catch (e) {
     console.error(e);
     return { date: date, events: [], problem: e.message };
   }
 }
+
+function minisMin_(d) { return Number(minisFmt_(d, 'H')) * 60 + Number(minisFmt_(d, 'm')); }
 
 function minisEnsureTimer_() {
   if (ScriptApp.getProjectTriggers().some((t) => t.getHandlerFunction() === 'minisHourly')) return;
