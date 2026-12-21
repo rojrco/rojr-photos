@@ -16,7 +16,7 @@ const MINIS_TZ = 'America/Winnipeg';
 const MINIS_TAB = 'Minis';
 const MINI_BOOKINGS_TAB = 'Mini bookings';
 const MINI_COLUMNS = ['ID', 'Booked on', 'Event', 'Start', 'End', 'Name', 'Email', 'Phone', 'People', 'Notes',
-  'Status', 'Amount', 'Pay by', 'Calendar event', 'Confirmed on', 'Reminder sent'];
+  'Status', 'Amount', 'Pay by', 'Calendar event', 'Confirmed on', 'Reminder sent', 'Client ID'];
 const MINI_STATUS = { HELD: 'Held', PAID: 'Paid', RELEASED: 'Released', CANCELLED: 'Cancelled' };
 
 /** Every setting on the manager's Mini sessions panel. */
@@ -36,7 +36,7 @@ const MINIS_FIELDS = [
   { key: 'deposit', label: 'Deposit ($, 0 = pay in full to book)', type: 'number', def: 0, group: 'Price and payment' },
   { key: 'payHours', label: 'Hours to pay before the time is released', type: 'number', def: 24, group: 'Price and payment' },
   { key: 'terms', label: 'Terms shown when booking', type: 'textarea', group: 'Words',
-    def: 'Your time is held once you book and confirmed when payment arrives. Your gallery stays online for 3 months after delivery.' },
+    def: 'Your time is held once you book and confirmed when payment arrives. Any deposit is non-refundable. Your gallery stays online for 3 months after delivery.' },
   { key: 'prep', label: 'Before the shoot (in the confirmation and reminder)', type: 'textarea', def: '', group: 'Words' },
   { key: 'earlyUntil', label: 'Waitlist-only until (blank = open to everyone)', type: 'datetime', def: '', group: 'Waitlist first' },
   { key: 'accessCode', label: 'Early access code', type: 'readonly', def: '', group: 'Waitlist first' },
@@ -59,6 +59,11 @@ function minisTab_(name) {
     sh.getRange(1, 1, 1, head.length).setValues([head]).setFontWeight('bold');
     sh.setFrozenRows(1);
     if (name === MINIS_TAB) sh.getRange('A:B').setNumberFormat('@');
+  } else if (name === MINI_BOOKINGS_TAB) {
+    // Columns added in later versions go on the end, so nothing existing moves.
+    const head = sh.getRange(1, 1, 1, Math.max(1, sh.getLastColumn())).getValues()[0].map(String);
+    const missing = MINI_COLUMNS.filter((c) => head.indexOf(c) === -1);
+    if (missing.length) sh.getRange(1, head.filter(Boolean).length + 1, 1, missing.length).setValues([missing]).setFontWeight('bold');
   }
   return sh;
 }
@@ -286,7 +291,7 @@ function minisDetails_(s, b) {
 }
 
 function minisHeldEmail_(s, b, et) {
-  const rest = s.deposit > 0 && s.price > s.deposit ? ' The other ' + minisMoney_(s.price - s.deposit) + ' is due on the day.' : '';
+  const rest = s.deposit > 0 ? ' This deposit is non-refundable.' + (s.price > s.deposit ? ' The other ' + minisMoney_(s.price - s.deposit) + ' is due on the day.' : '') : '';
   return frame_('Mini session', 'your time is held.',
     p_('Hi ' + esc_(minisFirst_(b.name)) + ', thanks for booking. Here’s your mini session:') +
     minisDetails_(s, b) +
@@ -299,14 +304,15 @@ function minisHeldEmail_(s, b, et) {
 function minisHeldText_(s, b, et) {
   return ['Hi ' + minisFirst_(b.name) + ', thanks for booking.', '', s.name + ': ' + minisWhen_(b.start), s.location, '',
     'To confirm it, send ' + minisMoney_(b.amount) + ' by Interac e-Transfer to ' + et + ' by ' + minisWhen_(b.payBy) + ', with ' + b.id + ' in the message.',
-    s.deposit > 0 && s.price > s.deposit ? 'The other ' + minisMoney_(s.price - s.deposit) + ' is due on the day.' : '',
+    s.deposit > 0 ? 'This deposit is non-refundable.' + (s.price > s.deposit ? ' The other ' + minisMoney_(s.price - s.deposit) + ' is due on the day.' : '') : '',
     'If it hasn’t arrived by then, the time goes back on the page for someone else.', minisSignoffText_()].join('\n');
 }
 
 function minisConfirmedEmail_(s, b) {
   return frame_('Mini session', 'you’re booked.',
-    p_('Hi ' + esc_(minisFirst_(b.name)) + ', payment received, thank you. You’re all set:') +
+    p_('Hi ' + esc_(minisFirst_(b.name)) + ', ' + (minisOwing_(s, b) ? 'your deposit is in' : 'payment received') + ', thank you. You’re all set:') +
     minisDetails_(s, b) +
+    (minisOwing_(s, b) ? p_('Your ' + esc_(minisMoney_(b.amount)) + ' deposit is non-refundable. The other <b>' + esc_(minisMoney_(minisOwing_(s, b))) + '</b> is due on the day.') : '') +
     (s.prep ? p_(esc_(s.prep).replace(/\n/g, '<br>')) : '') +
     p_('Please arrive a few minutes early so we can use every minute' + (s.includes ? '. Your session includes ' + esc_(s.includes) : '') + '.') +
     button_('Add to your calendar', minisCalLink_(s, b)) +
@@ -314,9 +320,13 @@ function minisConfirmedEmail_(s, b) {
 }
 
 function minisConfirmedText_(s, b) {
-  return ['Hi ' + minisFirst_(b.name) + ', payment received, thank you. You’re all set:', '', s.name + ': ' + minisWhen_(b.start), s.location, '',
+  return ['Hi ' + minisFirst_(b.name) + ', ' + (minisOwing_(s, b) ? 'your deposit is in' : 'payment received') + ', thank you. You’re all set:', '', s.name + ': ' + minisWhen_(b.start), s.location, '',
+    minisOwing_(s, b) ? 'Your ' + minisMoney_(b.amount) + ' deposit is non-refundable. The other ' + minisMoney_(minisOwing_(s, b)) + ' is due on the day.' : '',
     s.prep || '', 'Please arrive a few minutes early.', 'Add to your calendar: ' + minisCalLink_(s, b), minisSignoffText_()].join('\n');
 }
+
+/** What's still owed after the amount paid at booking (0 when it was the full price). */
+function minisOwing_(s, b) { return Math.max(0, (Number(s.price) || 0) - (Number(b.amount) || 0)); }
 
 function minisReminderEmail_(s, b) {
   return frame_('Mini session', 'see you ' + minisFmt_(b.start, 'EEEE').toLowerCase() + '.',

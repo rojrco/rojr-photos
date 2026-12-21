@@ -2,7 +2,8 @@
  * Mini sessions, client manager side (uses Minis.gs).
  *
  * - getMinis() / saveMinis(): the Mini sessions panel on the Waitlist page, including the on/off switch.
- * - setMiniStatus(): Paid (sends the confirmation) or Cancelled (frees the time) from the bookings list.
+ * - setMiniStatus(): Paid (sends the confirmation and adds the client to the pipeline as Booked, deposit paid)
+ *   or Cancelled (frees the time and marks their client row Declined) from the bookings list.
  * - minisHourly(): releases holds that weren't paid in time and sends reminders 2 days before.
  *   saveMinis() installs it the first time you save.
  */
@@ -26,6 +27,7 @@ function getMinis() {
       event: String(b.Event || ''), day: minisFmt_(b.Start, 'EEE, MMM d'), time: minisTime_(b.Start),
       payBy: b['Pay by'] instanceof Date ? minisFmt_(b['Pay by'], 'EEE h:mm a') : '',
       // Winnipeg wall-clock date and minutes, so the page's preview never depends on the browser's time zone.
+      clientId: String(b['Client ID'] || ''),
       ymd: minisFmt_(b.Start, 'yyyy-MM-dd'), sMin: minisMin_(b.Start), eMin: minisMin_(b.End instanceof Date ? b.End : b.Start),
     }));
   const early = minisEarly_(s);
@@ -68,9 +70,14 @@ function saveMinis(values) {
   return getMinis();
 }
 
-/** Marks a booking Paid (and emails the confirmation) or Cancelled (and frees the time). */
+/**
+ * Paid: emails the confirmation (once) and adds them to the pipeline as Booked with the deposit paid
+ * (once; Mark paid again on an older paid booking just adds the missing client row).
+ * Cancelled: frees the time and marks their client row Declined.
+ */
 function setMiniStatus(id, status) {
   if ([MINI_STATUS.PAID, MINI_STATUS.CANCELLED].indexOf(status) === -1) throw new Error('Unknown status.');
+  let decline = '';
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
@@ -86,15 +93,49 @@ function setMiniStatus(id, status) {
       }
       const ev = minisEvent_(b);
       if (ev) ev.setTitle('Mini: ' + b.Name + ' (paid)');
+      if (!b['Client ID']) minisSet_(b._row, { 'Client ID': minisToPipeline_(b, s) });
     } else {
       const ev = minisEvent_(b);
       if (ev) ev.deleteEvent();
       minisSet_(b._row, { Status: MINI_STATUS.CANCELLED, 'Calendar event': '' });
+      decline = String(b['Client ID'] || '');
     }
   } finally {
     lock.releaseLock();
   }
+  if (decline) {
+    try { withRow_(decline, (row) => { row.status = 'Declined'; row.calendarId = ''; return row; }); } catch (e) { console.error('mini decline', e); }
+  }
   return getMinis();
+}
+
+/**
+ * Adds a paid mini to the Clients tab: Booked, session "Mini session", the shoot time and place, the mini price
+ * as the total and the amount paid at booking as the deposit (paid today). It reuses the mini's calendar event,
+ * and the regular day-before shoot reminder covers it.
+ */
+function minisToPipeline_(b, s) {
+  const sheet = clientsSheet_();
+  const head = header_(sheet);
+  const today = fmt_(new Date());
+  const price = Number(s.price) || Number(b.Amount) || 0;
+  const paid = Number(b.Amount) || 0;
+  const mins = b.End instanceof Date && b.Start instanceof Date ? (b.End - b.Start) / 60000 : Number(s.length) || 20;
+  const c = {
+    id: newId_(), name: String(b.Name), email: String(b.Email), phone: String(b.Phone || ''), session: 'Mini session', status: 'Booked',
+    shootDate: minisFmt_(b.Start, 'yyyy-MM-dd'), startTime: minisFmt_(b.Start, 'HH:mm'), hours: Math.round(mins / 60 * 100) / 100,
+    location: s.location, total: price, deposit: Math.min(paid, price), depositPaid: today, balancePaid: paid >= price ? today : '',
+    method: 'e-Transfer', people: String(b.People || ''), project: String(b.Event || s.name),
+    notes: ['Mini session, booking ' + b.ID + ' (deposit non-refundable)', b.Notes ? 'Their note: ' + b.Notes : ''].filter(String).join('\n'),
+    calendarId: String(b['Calendar event'] || ''), updated: today,
+  };
+  const keys = Object.keys(FIELDS);
+  sheet.appendRow(head.map((h) => {
+    if (h === 'Received') return new Date();
+    const k = keys.filter((f) => FIELDS[f] === h)[0];
+    return k ? toCell_(k, c[k]) : '';
+  }));
+  return c.id;
 }
 
 /** Runs every hour. */
@@ -113,6 +154,8 @@ function minisHourly() {
           minisSet_(b._row, { Status: MINI_STATUS.RELEASED, 'Calendar event': '' });
           const x = minisPlain_(b);
           minisSend_(x.email, 'Your mini session hold was released · ' + CONFIG.senderName, minisReleasedEmail_(s, x), minisReleasedText_(s, x));
+        } else if (b.Status === MINI_STATUS.PAID && !b['Reminder sent'] && b['Client ID']) {
+          minisSet_(b._row, { 'Reminder sent': 'Covered by the day-before shoot reminder' });
         } else if (b.Status === MINI_STATUS.PAID && !b['Reminder sent'] && start > now && start - now <= 48 * 3600000) {
           const booked = b['Booked on'] instanceof Date ? b['Booked on'].getTime() : 0;
           if (start - booked < 72 * 3600000) {

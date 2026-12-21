@@ -535,7 +535,7 @@ function clientPage() {
     h('div', { class: 'chead' }, h('div', null, h('span', { style: 'display:flex;gap:10px;align-items:center;flex-wrap:wrap' }, h('span', { class: 'st', 'data-status': c.status }, c.status), h('span', { class: 'kicker' }, [c.session, hoursLabel(c.hours)].filter(Boolean).join(' · '))), h('h1', null, c.project || c.name || c.email), c.project ? h('p', { class: 'sub', style: 'margin-top:6px' }, c.name) : null), facts),
     steps, acts,
     h('div', { class: 'grid' },
-      h('div', { class: 'stack' }, moneyBox, shootBox, contractBox(c), galleryBox, mailBox),
+      h('div', { class: 'stack' }, moneyBox, shootBox, c.session === 'Mini session' ? null : contractBox(c), galleryBox, mailBox),
       h('div', { class: 'stack' }, contact, h('section', { class: 'panel' }, field(c, 'notes', 'Notes', 'textarea', 'Ideas, outfits, who is coming, anything to remember')), inquiry)));
 }
 function contractBox(c) {
@@ -733,11 +733,14 @@ function minisBookingsPanel() {
   if (!d) return null;
   const act = (b, status) => {
     const q = status === 'Paid'
-      ? 'Mark ' + b.name + ' paid (' + money(b.amount) + ')? They get the confirmation email.'
+      ? (b.status === 'Paid' ? 'Add ' + b.name + ' to the pipeline as Booked?' : 'Mark ' + b.name + '’s ' + money(b.amount) + ' paid? They get the confirmation email and go into the pipeline as Booked.')
       : 'Cancel ' + b.name + '’s mini on ' + b.day + ' at ' + b.time + '? The time opens up again. They aren’t emailed, so let them know.';
     if (!confirm(q)) return;
     toast('Saving…');
-    run('setMiniStatus', b.id, status).then((x) => { S.mini = x; S.miniDraft = null; render(); toast(status === 'Paid' ? 'Confirmation sent' : 'Cancelled'); }).catch(fail);
+    run('setMiniStatus', b.id, status)
+      .then((x) => { S.mini = x; S.miniDraft = null; return run('getData'); })
+      .then((dd) => { Object.assign(S, { clients: dd.clients, contracts: dd.contracts || {}, galleries: dd.galleries || {} }); render(); toast(status === 'Paid' ? (b.status === 'Paid' ? 'Added to the pipeline' : 'Confirmation sent · added to the pipeline') : 'Cancelled'); })
+      .catch(fail);
   };
   const rows = d.bookings.map((b) => h('tr', null,
     h('td', null, h('strong', null, b.time), h('div', { class: 'note' }, b.day)),
@@ -745,10 +748,12 @@ function minisBookingsPanel() {
     h('td', null, b.status === 'Paid' ? h('span', { class: 'mpill paid' }, 'Paid') : h('span', { class: 'mpill' }, money(b.amount) + ' by ' + b.payBy),
       h('div', { class: 'acts', style: 'margin-top:6px;gap:6px' },
         b.status === 'Held' ? h('button', { class: 'btn sm', onclick: () => act(b, 'Paid') }, 'Mark paid') : null,
+        b.status === 'Paid' && !b.clientId ? h('button', { class: 'btn sm', onclick: () => act(b, 'Paid') }, 'Add to pipeline') : null,
+        b.status === 'Paid' && b.clientId ? h('button', { class: 'btn sm', onclick: () => go('client', b.clientId) }, 'Open client') : null,
         h('button', { class: 'btn sm', onclick: () => act(b, 'Cancelled') }, 'Cancel')))));
   return h('section', { class: 'panel' }, h('h2', null, 'mini bookings'),
     rows.length ? h('table', { class: 'list' }, h('tbody', null, rows)) : h('p', { class: 'note' }, 'No upcoming mini bookings yet.'),
-    h('p', { class: 'note' }, 'Holds that aren’t paid in time are released automatically, and paid clients get a reminder 2 days before.'));
+    h('p', { class: 'note' }, 'Mark paid when the deposit arrives: they get the confirmation and go into the pipeline as Booked, with the balance under money to collect. Holds that aren’t paid in time are released automatically.'));
 }
 
 function galleryPanel(c, due, lateBy) {
