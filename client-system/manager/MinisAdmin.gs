@@ -25,9 +25,11 @@ function getMinis() {
       people: b.People, notes: String(b.Notes || ''), status: String(b.Status), amount: Number(b.Amount) || 0,
       event: String(b.Event || ''), day: minisFmt_(b.Start, 'EEE, MMM d'), time: minisTime_(b.Start),
       payBy: b['Pay by'] instanceof Date ? minisFmt_(b['Pay by'], 'EEE h:mm a') : '',
+      startIso: b.Start.toISOString(), endIso: b.End instanceof Date ? b.End.toISOString() : b.Start.toISOString(),
     }));
   const early = minisEarly_(s);
   return {
+    calendar: minisCalendarBusy_(s.date, bookings),
     fields: MINIS_FIELDS,
     settings: s,
     stats: {
@@ -123,6 +125,22 @@ function minisHourly() {
     });
   } finally {
     lock.releaseLock();
+  }
+}
+
+/** Everything else on hello@rojr.co's calendar that day (mini bookings left out), for the slot preview. */
+function minisCalendarBusy_(date, bookings) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date || '')) return { date: '', events: [] };
+  try {
+    const ids = minisRows_().map((b) => String(b['Calendar event'] || '')).filter(String);
+    const from = minisAt_(date, '00:00'), to = new Date(from.getTime() + 864e5);
+    const events = CalendarApp.getDefaultCalendar().getEvents(from, to)
+      .filter((e) => !e.isAllDayEvent() && e.getMyStatus() !== CalendarApp.GuestStatus.NO && ids.indexOf(e.getId()) === -1)
+      .map((e) => ({ start: e.getStartTime().toISOString(), end: e.getEndTime().toISOString(), title: e.getTitle() }));
+    return { date: date, events: events };
+  } catch (e) {
+    console.error(e);
+    return { date: date, events: [], problem: e.message };
   }
 }
 

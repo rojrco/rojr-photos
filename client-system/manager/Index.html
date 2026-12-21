@@ -169,6 +169,16 @@ dialog h2{margin:0 0 14px;font-size:24px}
 .mgroup{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--rust);margin:18px 0 8px}
 .mstats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:6px}
 .mstats div{background:var(--bone);border-radius:12px;padding:10px 12px;font-size:12px;color:var(--muted)}.mstats b{display:block;font-size:20px;color:var(--ink)}
+.mprev{background:var(--bone);border-radius:14px;padding:14px;margin:4px 0 6px}
+.mprev .sum{font-size:13px;color:var(--muted);margin:0 0 10px}
+.mslots{display:flex;flex-wrap:wrap;gap:6px}
+.mslot{padding:6px 11px;border-radius:999px;border:1.5px solid var(--ink);font-size:13px;font-weight:600;background:var(--card)}
+.mslot.booked{background:var(--rust);border-color:var(--rust);color:#F4F1EC}
+.mslot.busy,.mslot.closed{text-decoration:line-through;color:var(--muted);border-color:var(--line);background:transparent}
+.mlegend{display:flex;flex-wrap:wrap;gap:12px;margin-top:10px;font-size:12px;color:var(--muted)}
+.mlegend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px;border:1.5px solid var(--ink)}
+.mlegend i.b{background:var(--rust);border-color:var(--rust)}.mlegend i.x{border-color:var(--line)}
+.mprev .warn{margin-top:10px;font-size:13px}
 .mpill{display:inline-block;font-size:12px;font-weight:700;border-radius:999px;padding:3px 9px;background:#F3DDD3;color:var(--rust)}.mpill.paid{background:#DCEAD4;color:var(--green)}
 </style>
 </head>
@@ -651,7 +661,7 @@ function minisPanel() {
     if (f.type === 'textarea') el = h('textarea', { id, style: 'min-height:84px' });
     else el = h('input', { id, type: { date: 'date', time: 'time', number: 'number', datetime: 'datetime-local' }[f.type] || 'text', readonly: f.type === 'readonly' });
     el.value = f.type === 'datetime' ? String(v[f.key] || '').replace(' ', 'T') : (v[f.key] == null ? '' : v[f.key]);
-    el.addEventListener('input', () => { v[f.key] = f.type === 'number' ? (el.value === '' ? '' : Number(el.value)) : el.value; });
+    el.addEventListener('input', () => { v[f.key] = f.type === 'number' ? (el.value === '' ? '' : Number(el.value)) : el.value; drawPreview(); });
     return h('div', { class: 'f' + (f.type === 'textarea' ? ' full' : '') }, h('label', { for: id }, f.label), el);
   };
   const groups = [];
@@ -661,6 +671,9 @@ function minisPanel() {
     g.fields.push(f);
   });
   const saveBtn = h('button', { class: 'btn rust sm', onclick: (e) => save(null, e.currentTarget) }, 'Save');
+  const preview = h('div', { class: 'mprev' });
+  const drawPreview = () => preview.replaceChildren(...minisPreview(v, d));
+  drawPreview();
   return h('section', { class: 'panel' }, h('h2', null, 'mini sessions'),
     h('label', { class: 'mswitch' }, h('div', null, h('strong', null, d.settings.open ? 'Minis are on' : 'Minis are off'),
       h('span', null, d.settings.open ? 'The Book page shows the open times' + (d.early ? ' (waitlist only until ' + d.early + ')' : '') + '.' : 'The Book page shows the waitlist.')), sw),
@@ -672,8 +685,49 @@ function minisPanel() {
     d.early ? h('p', { class: 'note' }, 'Waitlist-only booking is on. The "minis are open" email below already uses the early access link.') : null,
     groups.map((g) => h('div', null, h('p', { class: 'mgroup' }, g.name),
       h('div', { class: 'two', style: 'grid-template-columns:repeat(auto-fit,minmax(180px,1fr))' }, g.fields.filter((f) => f.type !== 'textarea').map(field)),
-      g.fields.filter((f) => f.type === 'textarea').map(field))),
+      g.fields.filter((f) => f.type === 'textarea').map(field),
+      g.name === 'The day' ? h('div', null, h('p', { class: 'mgroup' }, 'Session times preview'), preview) : null)),
     h('div', { class: 'acts' }, saveBtn));
+}
+/* The session times the current (unsaved) settings make, with bookings and calendar clashes marked. */
+function minisPreview(v, d) {
+  const tm = (x) => { let hr = x.getHours(); const m = x.getMinutes(); const ap = hr >= 12 ? 'pm' : 'am'; hr = hr % 12 || 12; return hr + ':' + String(m).padStart(2, '0') + ' ' + ap; };
+  const len = Number(v.length), gap = Math.max(0, Number(v.gap) || 0);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(v.date || '')) return [h('p', { class: 'sum' }, 'Pick a date to see the session times.')];
+  if (!v.start || !v.end || !(len > 0)) return [h('p', { class: 'sum' }, 'Add the first start time, last end time and session length.')];
+  const from = new Date(v.date + 'T' + v.start).getTime(), to = new Date(v.date + 'T' + v.end).getTime();
+  const slots = [];
+  for (let t = from; t + len * 6e4 <= to; t += (len + gap) * 6e4) slots.push({ s: t, e: t + len * 6e4 });
+  if (!slots.length) return [h('p', { class: 'warn' }, 'These times don’t fit a single session. Check the start, end and length.')];
+  const iv = (a, b) => ({ s: new Date(a).getTime(), e: new Date(b).getTime() });
+  const booked = d.bookings.map((b) => Object.assign(iv(b.startIso, b.endIso), { b }));
+  const cal = d.calendar && d.calendar.date === v.date ? d.calendar.events.map((c) => Object.assign(iv(c.start, c.end), { c })) : null;
+  const cutoff = Date.now() + (Number(v.notice) || 0) * 36e5;
+  const hit = (x, list) => (list || []).find((y) => x.s < y.e && y.s < x.e);
+  const counts = { open: 0, booked: 0, busy: 0, closed: 0 };
+  const chips = slots.map((x) => {
+    const b = hit(x, booked), c = !b && hit(x, cal);
+    const kind = b ? 'booked' : c ? 'busy' : x.s < cutoff ? 'closed' : 'open';
+    counts[kind]++;
+    const why = b ? 'Booked: ' + b.b.name : c ? 'On your calendar: ' + c.c.title : kind === 'closed' ? 'Past the booking cutoff' : 'Open';
+    return h('span', { class: 'mslot ' + kind, title: why }, tm(new Date(x.s)));
+  });
+  const last = new Date(slots[slots.length - 1].e);
+  const parts = [slots.length + (slots.length === 1 ? ' session' : ' sessions') + ', ' + tm(new Date(slots[0].s)) + ' to ' + tm(last), counts.open + ' open'];
+  if (counts.booked) parts.push(counts.booked + ' booked');
+  if (counts.busy) parts.push(counts.busy + ' busy on your calendar');
+  if (counts.closed) parts.push(counts.closed + ' past the cutoff');
+  const out = [h('p', { class: 'sum' }, parts.join(' · ')), h('div', { class: 'mslots' }, chips),
+    h('div', { class: 'mlegend' }, h('span', null, h('i'), 'open'), h('span', null, h('i', { class: 'b' }), 'booked'), h('span', null, h('i', { class: 'x' }), 'not bookable'))];
+  // Bookings these settings would leave out of step: a different day, or a time that isn't one of the sessions.
+  const odd = d.bookings.filter((b) => {
+    const s = new Date(b.startIso).getTime();
+    return !slots.some((x) => x.s === s);
+  });
+  if (odd.length) out.push(h('p', { class: 'warn' }, (odd.length === 1 ? '1 booking doesn’t' : odd.length + ' bookings don’t') + ' match these session times: ' +
+    odd.map((b) => b.name + ' (' + b.day + ', ' + b.time + ')').join(', ') + '. Their time stays as booked; let them know if it needs to change.'));
+  if (!cal) out.push(h('p', { class: 'note', style: 'margin:10px 0 0' }, 'Save to check this date against your calendar.'));
+  return out;
 }
 function minisBookingsPanel() {
   const d = S.mini;
