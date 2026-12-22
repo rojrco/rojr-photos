@@ -14,7 +14,8 @@
  * time here (kind=minibook).
  *
  * Phase 4 adds galleries: rojr.co/gallery reads a gallery by its code (doGet
- * ?gallery=) and posts the client's favourites here (kind=fav).
+ * ?gallery=) and posts the client's favourites (kind=fav) and their note about the
+ * experience (kind=note) here.
  *
  * Install: see README.md in this folder. Run setup() once, then deploy as a web app.
  */
@@ -96,6 +97,7 @@ function doPost(e) {
   try {
     if (p.kind === 'accept') return handleAccept_(p);
     if (p.kind === 'fav') return handleFavourite_(p);
+    if (p.kind === 'note') return handleNote_(p);
     if (p.kind === 'minibook') return json_(minisBook_(p));         // mini session booking (Minis.gs)
     if (p.website) return ok_();                                   // honeypot filled in: a bot
     if (Number(p.t || 0) < CONFIG.minFillMs) return ok_();          // filled too fast: a bot
@@ -265,6 +267,8 @@ function galleryJson_(code) {
     photos: JSON.parse(g.photos || '[]').map((p) => ({ id: p[0], name: p[1], w: p[2] || 0, h: p[3] || 0 })),
     zip: zip ? { id: zip[0], name: zip[1], size: zip[2] } : null,
     favourites: JSON.parse(g.favourites || '[]'),
+    // The note box shows only when this is here. The note itself is never sent back: anyone with the link could read it.
+    note: g.notesReady ? { left: !!g.note, review: reviewLink_() } : null,
   });
 }
 
@@ -288,6 +292,41 @@ function handleFavourite_(p) {
   }
 }
 
+/** The client's note about their experience, from the gallery page. One per gallery. */
+function handleNote_(p) {
+  const code = String(p.code || ''), text = clean_(p.note, 2000), share = p.share === '1';
+  if (!/^[a-f0-9]{20}$/.test(code) || text.length < 2) return json_({ ok: false, error: 'input' });
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  let g;
+  try {
+    g = findGallery_(code);
+    const today = Utilities.formatDate(new Date(), 'America/Winnipeg', 'yyyy-MM-dd');
+    if (!g || g.status !== 'Sent' || !g.notesReady || (g.expires && g.expires < today)) return json_({ ok: false });
+    if (g.note) return ok_();                                       // already left: keep the first one
+    setGalleryRow_(g.row, { 'Client note': cell_(text), 'Note OK to share': share ? 'Yes' : 'No', 'Note left on': new Date() });
+  } finally {
+    lock.releaseLock();
+  }
+  // The note is saved; a problem with the alert never undoes it.
+  try {
+    const client = findClient_(g.clientId) || {};
+    const n = { name: client.name || 'A client', project: client.project || '', text: text, share: share };
+    const subject = 'New client note: ' + n.name + ' (' + g.clientId + ')';
+    MailApp.sendEmail({ to: CONFIG.ownerEmail, name: 'rojr galleries', subject: subject, htmlBody: ownerNoteEmail_(n), body: ownerNoteText_(n) });
+    alertToInbox_(subject);
+  } catch (err) {
+    console.error('note alert', err);
+  }
+  return ok_();
+}
+
+/** "Google review link" from Settings, if it's a real Google address. Blank hides the Google step. */
+function reviewLink_() {
+  const l = String(settings_()['Google review link'] || '').trim();
+  return /^https:\/\/([\w-]+\.)*(google\.(com|ca)|g\.page|goo\.gl)\//i.test(l) ? l : '';
+}
+
 function findGallery_(code) {
   const sh = sheet_('Galleries');
   if (!sh) return null;
@@ -296,7 +335,8 @@ function findGallery_(code) {
   const i = rows.findIndex((r, n) => n > 0 && String(r[head.indexOf('Code')]) === code);
   if (i < 1) return null;
   const get = (n) => { const v = rows[i][head.indexOf(n)]; return v instanceof Date ? Utilities.formatDate(v, 'America/Winnipeg', 'yyyy-MM-dd') : String(v == null ? '' : v); };
-  return { row: i + 1, clientId: get('Client ID'), status: get('Status'), expires: get('Expires on'), opened: get('Opened on'), photos: get('Photos'), zip: get('ZIP'), favourites: get('Favourites') };
+  return { row: i + 1, clientId: get('Client ID'), status: get('Status'), expires: get('Expires on'), opened: get('Opened on'), photos: get('Photos'), zip: get('ZIP'), favourites: get('Favourites'),
+    notesReady: ['Client note', 'Note OK to share', 'Note left on'].every((n) => head.indexOf(n) > -1), note: get('Client note') };
 }
 
 function setGalleryRow_(row, values) {

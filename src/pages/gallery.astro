@@ -45,6 +45,25 @@ import { url } from '../lib/shoots';
       <div class="gl-grid" data-grid></div>
       <p class="gl-empty" data-empty hidden>No favourites yet. Tap the heart on any photo to add it here.</p>
       <div class="gl-end"><a class="gl-zip dark" href="#" data-zip2 hidden>Download all (ZIP)</a></div>
+      <section class="gl-say" id="note" aria-labelledby="note-h" tabindex="-1" data-note hidden>
+        <form data-note-form>
+          <h2 id="note-h">how was it?</h2>
+          <p id="note-p">I'd love to hear how the shoot went for you. A sentence or two is plenty.</p>
+          <label class="gl-sr" for="note-t">Your note</label>
+          <textarea id="note-t" rows="4" maxlength="2000" required aria-describedby="note-p" placeholder="Your note to JR" data-note-text></textarea>
+          <label class="gl-ok"><input type="checkbox" data-note-share /><span>JR can share this on rojr.co with my first name. <em>Leave this unticked to keep it between us.</em></span></label>
+          <button class="gl-send" type="submit" data-note-send>Send note</button>
+          <p class="gl-err" role="alert" data-note-err></p>
+        </form>
+        <div data-note-done tabindex="-1" hidden>
+          <h2>thank you.</h2>
+          <p data-note-thanks>Your note is on its way to me. It means a lot.</p>
+          <div data-note-google hidden>
+            <p>Would you post it on Google too? It helps other people in Winnipeg find me. Copy your note, then paste it into the review.</p>
+            <div class="gl-acts"><button class="gl-send line" type="button" data-note-copy>Copy my note</button><a class="gl-send" target="_blank" rel="noopener noreferrer" href="#" data-note-review>Review on Google</a></div>
+          </div>
+        </div>
+      </section>
     </main>
 
     <main class="gl-in gl-main" data-missing hidden>
@@ -229,6 +248,41 @@ import { url } from '../lib/shoots';
         drawGrid();
       }));
 
+      /** The note box under the photos. `note` comes from the script; without it (older script) the box stays hidden. */
+      function setupNote(note: { left: boolean; review: string } | null) {
+        if (!note) return;
+        const text = $('[data-note-text]') as HTMLTextAreaElement, send = $('[data-note-send]') as HTMLButtonElement, err = $('[data-note-err]');
+        const share = $('[data-note-share]') as HTMLInputElement;
+        const done = (fresh: boolean) => {
+          $('[data-note-form]').hidden = true; $('[data-note-done]').hidden = false;
+          if (!fresh) $('[data-note-thanks]').textContent = 'I got your note. It means a lot.';
+          if (fresh && note.review) { ($('[data-note-review]') as HTMLAnchorElement).href = note.review; $('[data-note-google]').hidden = false; }
+          if (fresh) $('[data-note-done]').focus({ preventScroll: true });
+        };
+        if (note.left) done(false);
+        if (!live) { send.disabled = true; err.textContent = "Preview: notes turn on once the gallery is sent."; }
+        $('[data-note-copy]').addEventListener('click', async () => {
+          const b = $('[data-note-copy]');
+          try { await navigator.clipboard.writeText(text.value.trim()); b.textContent = 'Copied'; } catch { b.textContent = "Couldn't copy"; }
+        });
+        $('[data-note-form]').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          if (!live || send.disabled) return;
+          if (text.value.trim().length < 2) { err.textContent = 'Write a few words first.'; text.focus(); return; }
+          err.textContent = ''; send.disabled = true; send.textContent = 'Sending…';
+          try {
+            const r = await fetch(endpoint, { method: 'POST', body: new URLSearchParams({ kind: 'note', code, note: text.value.trim(), share: share.checked ? '1' : '0' }) });
+            const j = await r.json();
+            if (!j.ok) throw new Error('refused');
+            done(true);
+          } catch {
+            send.disabled = false; send.textContent = 'Send note';
+            err.textContent = "That didn't send. Try again, or email it to hello@rojr.co.";
+          }
+        });
+        $('[data-note]').hidden = false;
+      }
+
       if (!endpoint || !/^[a-f0-9]{20}$/.test(code)) missing();
       else fetch(endpoint + '?gallery=' + encodeURIComponent(code), { cache: 'no-store' }).then((r) => r.json()).then((j) => {
         if (!j || !j.ok) return missing(j && j.expired ? 'This gallery closed on ' + fd(j.expires) + '. Email hello@rojr.co if you still need your photos.' : undefined);
@@ -247,6 +301,8 @@ import { url } from '../lib/shoots';
         ($('[data-tab="fav"]') as HTMLElement).hidden = !live;
         $('[data-body]').hidden = false;
         drawGrid();
+        setupNote(j.note || null);
+        if (location.hash === '#note' && j.note) requestAnimationFrame(() => $('[data-note]').scrollIntoView());   // from the "how was it?" email
       }).catch(() => missing());
     </script>
   </body>
@@ -296,6 +352,22 @@ import { url } from '../lib/shoots';
   .gl-heart.on svg { fill: currentColor; }
   .gl-empty, .gl-lede { font-size: 17px; color: var(--muted); line-height: 1.6; max-width: 620px; }
   .gl-end { display: flex; justify-content: center; margin-top: 32px; }
+  .gl-say { margin: 64px auto 0; max-width: 680px; box-sizing: border-box; background: var(--card); border-radius: 24px; padding: 36px; scroll-margin-top: 20px; }
+  .gl-say:focus, .gl-say [data-note-done]:focus { outline: none; }
+  .gl-say h2 { margin: 0 0 12px; font-family: var(--display); font-weight: 400; font-size: clamp(30px, 5vw, 44px); line-height: 1.05; }
+  .gl-say p { margin: 0 0 18px; font-size: 16px; line-height: 1.6; }
+  .gl-say textarea { display: block; width: 100%; box-sizing: border-box; font: inherit; font-size: 17px; line-height: 1.5; padding: 14px 16px; border: 2px solid var(--fg); border-radius: 14px; background: var(--bg); color: var(--fg); resize: vertical; }
+  .gl-say textarea:focus { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .gl-ok { display: flex; gap: 12px; align-items: flex-start; margin: 16px 0 22px; font-size: 15px; line-height: 1.5; cursor: pointer; }
+  .gl-ok input { width: 22px; height: 22px; margin: 1px 0 0; accent-color: var(--accent); flex: 0 0 22px; }
+  .gl-ok em { font-style: normal; color: var(--muted); }
+  .gl-send { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-height: 50px; padding: 0 26px; border: 2px solid var(--accent); border-radius: 999px; background: var(--accent); color: var(--on-accent) !important; font: 600 15px var(--body); text-decoration: none; cursor: pointer; }
+  .gl-send:disabled { opacity: .55; cursor: default; }
+  .gl-send.line { background: none; border-color: var(--fg); color: var(--fg) !important; }
+  .gl-acts { display: flex; flex-wrap: wrap; gap: 10px; }
+  .gl-say .gl-err { margin: 14px 0 0; font-size: 15px; font-weight: 600; color: var(--accent); }
+  .gl-say .gl-err:empty { display: none; }
+  .gl-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .gl-view { position: fixed; inset: 0; z-index: 50; background: #141210; color: var(--bg); display: flex; flex-direction: column; }
   .gl-view[hidden] { display: none; }
   .gl-vbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 18px; font-size: 14px; }
@@ -308,6 +380,7 @@ import { url } from '../lib/shoots';
   .gl-stage img { flex: 1; min-width: 0; max-height: 100%; height: 100%; object-fit: contain; }
   .gl-foot { text-align: center; padding: 0 20px 48px; font-size: 13px; color: var(--muted); line-height: 1.7; }
   @media (max-width: 640px) {
+    .gl-say { margin-top: 44px; padding: 26px 20px; }
     .gl-grid figure { border-radius: 8px; }
     .gl-heart { width: 30px; height: 30px; right: 6px; bottom: 6px; } .gl-heart svg { width: 16px; height: 16px; } .gl-hint { display: none; }
     .gl-top .gl-zip { height: 40px; padding: 0 14px; font-size: 13px; gap: 6px; } .gl-top .gl-zip svg { width: 16px; height: 16px; } .gl-logo svg { height: 34px; } .gl-nav { display: none; } .gl-stage { padding: 0 0 12px; }

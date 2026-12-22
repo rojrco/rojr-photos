@@ -8,9 +8,12 @@
  *    in the Galleries tab. The client sees it at rojr.co/gallery/?g=<code>.
  * 3. "Send gallery" emails the link, starts the 3-month window and moves the
  *    client to Delivered. The client's hearts (favourites) show up here.
+ * 4. The client can leave a note about their experience at the bottom of the gallery.
+ *    It shows on their client page, with whether it's OK to share.
  */
 
-const GALLERY_COLUMNS = ['Gallery ID', 'Client ID', 'Code', 'Folder ID', 'Created', 'Sent on', 'Expires on', 'Opened on', 'Photos', 'ZIP', 'Favourites', 'Status', 'Closing reminder sent'];
+const GALLERY_COLUMNS = ['Gallery ID', 'Client ID', 'Code', 'Folder ID', 'Created', 'Sent on', 'Expires on', 'Opened on', 'Photos', 'ZIP', 'Favourites', 'Status', 'Closing reminder sent',
+  'Client note', 'Note OK to share', 'Note left on', 'Note request sent'];
 const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
 /** Makes the client's Drive folder and returns its link. */
@@ -167,6 +170,7 @@ function readGalleries_() {
     created: get(r, 'Created'), sent: get(r, 'Sent on'), expires: get(r, 'Expires on'), opened: get(r, 'Opened on'),
     photos: get(r, 'Photos'), zip: get(r, 'ZIP'), favourites: get(r, 'Favourites'), status: get(r, 'Status'),
     closingSent: head.indexOf('Closing reminder sent') > -1 ? get(r, 'Closing reminder sent') : '',
+    note: get(r, 'Client note'), noteShare: get(r, 'Note OK to share') === 'Yes', noteOn: get(r, 'Note left on'), noteRequested: get(r, 'Note request sent'),
   }));
 }
 
@@ -186,6 +190,7 @@ function gallerySummaries_() {
       folder: g.folderId ? 'https://drive.google.com/drive/folders/' + g.folderId : '',
       link: g.code ? CONFIG.site + '/gallery/?g=' + g.code : '',
       favourites: photos.filter((p) => favIds.indexOf(p[0]) > -1).map((p) => p[1]),
+      note: g.note, noteShare: g.noteShare, noteOn: g.noteOn, noteRequested: g.noteRequested,
     };
   });
   return out;

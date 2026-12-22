@@ -210,6 +210,37 @@ function galleryText_(g) {
     'Thanks,', 'JR', CONFIG.ownerEmail].join('\n');
 }
 
+/* ---------- client: a note about the experience, a week after delivery ---------- */
+
+function noteRequestEmail_(g) {
+  const inner =
+    p_('Hi ' + esc_(firstName_(g.name)) + ', I hope you’re enjoying your photos.') +
+    p_('If you have a minute, I’d love to hear how the experience was for you. A sentence or two is plenty, and it helps me make the next shoot better.') +
+    button_('Leave a note', g.link + '#note') +
+    p_('It’s at the bottom of your gallery. Only I see it, unless you say I can share it.') +
+    '<p style="margin:0;font-size:15px;line-height:1.6;">Thanks,<br><b>JR</b></p>';
+  return frame_('Your experience', 'how was it?', inner);
+}
+
+function noteRequestText_(g) {
+  return ['Hi ' + firstName_(g.name) + ',', '', 'I hope you’re enjoying your photos.', '',
+    'If you have a minute, I’d love to hear how the experience was for you. A sentence or two is plenty, and it helps me make the next shoot better.', '',
+    'Leave a note at the bottom of your gallery: ' + g.link + '#note', '', 'Only I see it, unless you say I can share it.', '', 'Thanks,', 'JR', CONFIG.ownerEmail].join('\n');
+}
+
+/* ---------- JR: a client left a note ---------- */
+
+function ownerNoteEmail_(n) {
+  return frame_('Client note', firstName_(n.name).toLowerCase() + ' left a note.',
+    '<div style="background:' + C.bone + ';border-radius:14px;padding:16px 18px;margin:0 0 24px;font-size:15px;line-height:1.6;white-space:pre-wrap;">' + esc_(n.text) + '</div>' +
+    summary_(n.name, [['Project', n.project], ['OK to share on rojr.co', n.share ? 'Yes, with their first name' : 'No, private']]) +
+    '<p style="margin:0;font-size:14px;color:' + C.muted + ';">Saved on their client page in the client manager.</p>');
+}
+
+function ownerNoteText_(n) {
+  return [n.name + ' left a note' + (n.project ? ' about ' + n.project : '') + ':', '', n.text, '', 'OK to share on rojr.co: ' + (n.share ? 'yes, with their first name' : 'no, private')].join('\n');
+}
+
 /* ---------- client: shoot reminder, the day before (phase 5) ---------- */
 
 function reminderEmail_(c, note) {

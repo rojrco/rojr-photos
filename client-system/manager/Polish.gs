@@ -2,7 +2,7 @@
  * Phase 5: the finishing touches, client manager side.
  *
  * - dailyJobs() runs every morning (setup() installs the timer): shoot reminders for
- *   tomorrow, "gallery closes in a week" emails, and closing expired galleries.
+ *   tomorrow, "gallery closes in a week" emails, note requests a week after delivery, and closing expired galleries.
  * - syncCalendar_() keeps one Google Calendar event per booking on hello@rojr.co's calendar.
  * - emailPreviews() / sendTestEmail(): every email, filled with a sample client.
  * - getWaitlist() / sendMinis(): the "minis are open" email to the waitlist.
@@ -12,6 +12,9 @@ const POLISH_SETTINGS = [
   ['Reminder note', 'Wear what we planned, bring any outfit changes or props, and arrive a few minutes early so we can use every minute.'],
   ['Calendar sync', 'Yes'],
   ['Daily emails', 'Yes'],
+  ['Note request email', 'Yes'],
+  ['Note request days', '7'],
+  ['Google review link', ''],
 ];
 
 /* ---------- the daily timer ---------- */
@@ -29,6 +32,7 @@ function dailyJobs() {
   if (String(s['Daily emails']).toLowerCase() !== 'no') {
     try { log.push(sendShootReminders_(s)); } catch (e) { console.error('reminders', e); }
     try { log.push(sendClosingReminders_()); } catch (e) { console.error('closing', e); }
+    try { log.push(sendNoteRequests_(s)); } catch (e) { console.error('note requests', e); }
   }
   try { log.push(closeExpiredGalleries_()); } catch (e) { console.error('expire', e); }
   console.log(log.filter(Boolean).join(' · ') || 'Nothing to do today.');
@@ -80,6 +84,33 @@ function sendClosingReminders_() {
     n++;
   });
   return n ? n + ' gallery closing reminder(s)' : '';
+}
+
+/**
+ * A week after a gallery is sent ("Note request days"), asks for a note about the experience.
+ * Once per gallery, never if they've already left one, and not for galleries sent over
+ * two weeks before that, so older clients aren't emailed when this is first turned on.
+ */
+function sendNoteRequests_(s) {
+  if (String(s['Note request email']).toLowerCase() === 'no') return '';
+  const wait = Math.max(1, Number(s['Note request days']) || 7);
+  const ago = (n) => fmt_(new Date(Date.now() - n * 864e5));
+  const today = fmt_(new Date()), latest = ago(wait), earliest = ago(wait + 14);
+  const clients = readClients_();
+  let n = 0;
+  readGalleries_().filter((g) => g.status === 'Sent' && g.code && g.sent && g.sent <= latest && g.sent >= earliest && (!g.expires || g.expires >= today) && !g.note && !g.noteRequested).forEach((g) => {
+    const c = clients.find((x) => x.id === g.clientId);
+    if (!c || !c.email || ['Declined', 'Archived'].indexOf(c.status) > -1) return;
+    const info = { name: c.name, link: CONFIG.site + '/gallery/?g=' + g.code };
+    MailApp.sendEmail({
+      to: c.email, replyTo: CONFIG.ownerEmail, name: CONFIG.senderName,
+      subject: 'How was your shoot? · ' + CONFIG.senderName,
+      htmlBody: noteRequestEmail_(info), body: noteRequestText_(info),
+    });
+    setGallery_(g.clientId, { 'Note request sent': new Date() });
+    n++;
+  });
+  return n ? n + ' note request(s)' : '';
 }
 
 /**
@@ -172,6 +203,7 @@ function emailPreviews() {
   const pay = Object.assign({}, sample, { method: 'e-Transfer', invoice: '2027-004', paidOn: '2027-04-02' });
   const rem = reminderData_(Object.assign({}, sample, { depositPaid: '2027-04-02' }), s);
   const g = { name: 'Priya Shah', project: '', link: CONFIG.site + '/gallery/?g=sample', count: 30, expires: '2027-08-10', cover: '', hasZip: true };
+  const note = { name: 'Priya Shah', project: '', text: 'This is where the client’s note appears.', share: true };
   const m = { heading: 'minis are open.', message: 'Spring mini sessions are booking now: 20 minutes, 10 edited photos, at a park in Winnipeg.\n\nSpots go fast, so grab yours soon.', link: CONFIG.site + '/book/' };
   const list = [
     ['inquiry', 'Inquiry received', 'To the client when they send the form', clientSubject_(q.id), clientInquiryEmail_(q, s, vars), clientInquiryText_(q, s, vars)],
@@ -184,6 +216,8 @@ function emailPreviews() {
     ['balance', 'Payment received', 'Mark balance paid, with receipt', 'Payment received · ' + CONFIG.senderName, paymentEmail_(pay, 'balance', 187.5, 0), paymentText_(pay, 'balance', 187.5, 0)],
     ['reminder', 'Shoot reminder', 'The morning before the shoot', 'See you tomorrow · ' + CONFIG.senderName, reminderEmail_(rem, s['Reminder note']), reminderText_(rem, s['Reminder note'])],
     ['gallery', 'Gallery ready', 'Send gallery', 'Your gallery is ready · ' + CONFIG.senderName, galleryEmail_(g), galleryText_(g)],
+    ['note', 'How was your shoot?', 'A week after the gallery is sent, if they haven’t left a note', 'How was your shoot? · ' + CONFIG.senderName, noteRequestEmail_(g), noteRequestText_(g)],
+    ['note-jr', 'Client note (you)', 'To you when a client leaves a note', 'New client note: Priya Shah', ownerNoteEmail_(note), ownerNoteText_(note)],
     ['closing', 'Gallery closing soon', 'One week before a gallery closes', 'Your gallery closes on ' + prettyDate_(g.expires) + ' · ' + CONFIG.senderName, galleryClosingEmail_(g), galleryClosingText_(g)],
     ['minis', 'Minis are open', 'Waitlist › Send', 'Mini sessions are open · ' + CONFIG.senderName, minisEmail_(m), minisText_(m)],
   ];

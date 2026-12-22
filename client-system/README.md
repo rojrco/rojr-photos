@@ -80,6 +80,15 @@ Inquiry script: replace `Code.gs` and `Emails.gs`, then **Deploy › Manage depl
 
 Client manager: replace `Code.gs`, `Index.html` and `Emails.gs`; add a script file `Galleries` (`manager/Galleries.gs`). Run `setup` (adds the Galleries tab), then **Deploy › Manage deployments › pencil › New version › Deploy**.
 
+## Client notes (reviews)
+
+- Under the photos, the gallery page has a **how was it?** box: one text field and an unticked "JR can share this on rojr.co with my first name". One note per gallery. The page shows it only once the Galleries tab has the note columns, and it's switched off in previews.
+- A note is saved in the Galleries tab (Client note, Note OK to share, Note left on), emailed to hello@rojr.co, and shown in the gallery panel on the client page. The page never shows the note back, since anyone with the link could read it.
+- The daily timer emails clients who haven't left one, once, `Note request days` (7) after the gallery was sent. `Note request email` = No turns it off. Galleries sent more than two weeks before that are skipped.
+- `Google review link` (Settings tab): paste the review link from a Google Business Profile and everyone who leaves a note is then invited to post it on Google, whatever it says (Google doesn't allow asking only happy clients). Blank hides that step.
+
+To install: inquiry script: `Code.gs`, `Emails.gs`. Client manager: `Emails.gs`, `Galleries.gs`, `Polish.gs`, `Index.html`; run `setup` (adds the columns and settings). Then deploy a new version of both.
+
 ## Phase 5: finishing touches (`manager/Polish.gs`)
 
 - **Every morning at 8** (a timer `setup()` installs), the client manager:
