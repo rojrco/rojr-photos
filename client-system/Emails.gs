@@ -217,7 +217,7 @@ function noteRequestEmail_(g) {
     p_('Hi ' + esc_(firstName_(g.name)) + ', I hope you’re enjoying your photos.') +
     p_('If you have a minute, I’d love to hear how the experience was for you. Pick a few tags, write a sentence or two, or both. It helps me make the next shoot better.') +
     button_('Leave a note', g.link + '#note') +
-    p_('It’s at the bottom of your gallery. Only I see it, unless you say I can share it.') +
+    p_('It’s at the bottom of your gallery. I may share notes on rojr.co with your first name. If you’d rather keep yours between us, just reply to this email instead.') +
     '<p style="margin:0;font-size:15px;line-height:1.6;">Thanks,<br><b>JR</b></p>';
   return frame_('Your experience', 'how was it?', inner);
 }
@@ -225,7 +225,7 @@ function noteRequestEmail_(g) {
 function noteRequestText_(g) {
   return ['Hi ' + firstName_(g.name) + ',', '', 'I hope you’re enjoying your photos.', '',
     'If you have a minute, I’d love to hear how the experience was for you. Pick a few tags, write a sentence or two, or both. It helps me make the next shoot better.', '',
-    'Leave a note at the bottom of your gallery: ' + g.link + '#note', '', 'Only I see it, unless you say I can share it.', '', 'Thanks,', 'JR', CONFIG.ownerEmail].join('\n');
+    'Leave a note at the bottom of your gallery: ' + g.link + '#note', '', 'I may share notes on rojr.co with your first name. If you’d rather keep yours between us, just reply to this email instead.', '', 'Thanks,', 'JR', CONFIG.ownerEmail].join('\n');
 }
 
 /* ---------- JR: a client left a note ---------- */

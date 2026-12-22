@@ -82,7 +82,7 @@ Client manager: replace `Code.gs`, `Index.html` and `Emails.gs`; add a script fi
 
 ## Client notes (reviews)
 
-- Under the photos, the gallery page has a **how was it?** box: tags to tap, one text field and an unticked "JR can share this on rojr.co with my first name". One note per gallery. The page shows it only once the Galleries tab has the note columns, and it's switched off in previews.
+- Under the photos, the gallery page has a **how was it?** box: tags to tap, one text field and a line above Send saying that sending it means JR can share it on rojr.co with their first name (or email him to keep it private). Keep that line next to the button: it is the consent, recorded as Note OK to share = Yes. If a client later asks to keep theirs private, change that cell to No. One note per gallery. The page shows it only once the Galleries tab has the note columns, and it's switched off in previews.
 - A note is saved in the Galleries tab (Client note, Note tags, Note OK to share, Note left on), emailed to hello@rojr.co, and shown in the gallery panel on the client page. The page never shows the note back, since anyone with the link could read it.
 - The daily timer emails clients who haven't left one, once, `Note request days` (7) after the gallery was sent. `Note request email` = No turns it off. Galleries sent more than two weeks before that are skipped.
 - `Note tags` (Settings tab): the tags clients can tap, separated by commas, up to 12. Edit them any time, no deploy needed; blank hides them. A note can be tags, words or both.
