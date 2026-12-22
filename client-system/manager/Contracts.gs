@@ -171,7 +171,7 @@ function contractData_(c, id, s) {
     etransfer: s['e-Transfer email'] || CONFIG.ownerEmail,
     reference: lastName + ' ' + Utilities.formatDate(day_(c.shootDate), CONFIG.tz, 'MMM d'),
     photos: String(20 + extraSteps * 10),
-    gallery_due: Utilities.formatDate(addDays_(day_(c.shootDate), 7 * Number(s['Gallery weeks'] || 4)), CONFIG.tz, 'MMMM d, yyyy'),
+    gallery_due: Utilities.formatDate(galleryDueDate_(c, s), CONFIG.tz, 'MMMM d, yyyy'),
     gallery_months: String(s['Gallery months'] || 3),
     business: c.business || c.name,
     extra_terms: c.extraTerms || '',
@@ -204,7 +204,7 @@ function contractData_(c, id, s) {
       location: c.location,
       locations: Number(c.locations) || 1,
       photos: 20 + extraSteps * 10,
-      galleryDue: Utilities.formatDate(addDays_(day_(c.shootDate), 7 * Number(s['Gallery weeks'] || 4)), CONFIG.tz, 'MMM d'),
+      galleryDue: Utilities.formatDate(galleryDueDate_(c, s), CONFIG.tz, 'MMM d'),
     },
     project: [
       'This agreement is for a ' + (sessionWord === 'shoot' ? 'photo' : sessionWord) + ' session for ' + who + ' on ' + Utilities.formatDate(day_(c.shootDate), CONFIG.tz, 'EEEE, MMMM d, yyyy') + ', from ' + time12_(start) + ' to ' + time12_(end) + ' (' + hoursText_(hours) + '), at ' + c.location + '.',
@@ -216,6 +216,12 @@ function contractData_(c, id, s) {
     etransfer: vars.etransfer,
     sections: sections,
   };
+}
+
+/** The gallery due date: the one set on the booking, or "Gallery weeks" after the shoot. */
+function galleryDueDate_(c, s) {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(String(c.galleryDue || ''))) return day_(c.galleryDue);
+  return addDays_(day_(c.shootDate), 7 * Number(s['Gallery weeks'] || 4));
 }
 
 function fillContract_(text, vars) {

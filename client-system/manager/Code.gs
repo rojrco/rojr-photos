@@ -31,6 +31,8 @@ const COLUMNS = [
   'Project',
   // Phase 5
   'Reminder sent', 'Calendar event',
+  // A gallery due date set by hand; blank means "Gallery weeks" after the shoot.
+  'Gallery due',
 ];
 
 // Field names the page uses, mapped to Sheet columns.
@@ -44,13 +46,13 @@ const FIELDS = {
   business: 'Business name', address: 'Address', people: 'People', package: 'Package', locations: 'Locations',
   travel: 'Travel fee', discountName: 'Discount', discountAmount: 'Discount amount', licence: 'Licence',
   extraTerms: 'Extra terms', invoice: 'Invoice #', project: 'Project',
-  reminderSent: 'Reminder sent', calendarId: 'Calendar event',
+  reminderSent: 'Reminder sent', calendarId: 'Calendar event', galleryDue: 'Gallery due',
 };
 const EDITABLE = ['name', 'email', 'session', 'status', 'shootDate', 'notes', 'phone', 'instagram', 'pinterest',
   'startTime', 'hours', 'location', 'total', 'method', 'galleryLink', 'gallerySent', 'depositPaid', 'balancePaid',
-  'business', 'address', 'people', 'package', 'locations', 'travel', 'discountName', 'discountAmount', 'licence', 'extraTerms', 'invoice', 'project'];
+  'business', 'address', 'people', 'package', 'locations', 'travel', 'discountName', 'discountAmount', 'licence', 'extraTerms', 'invoice', 'project', 'galleryDue'];
 const NUMBER_FIELDS = ['hours', 'total', 'deposit', 'travel', 'discountAmount', 'locations'];
-const DATE_FIELDS = ['received', 'shootDate', 'depositPaid', 'balancePaid', 'gallerySent', 'updated', 'reminderSent'];
+const DATE_FIELDS = ['received', 'shootDate', 'depositPaid', 'balancePaid', 'gallerySent', 'updated', 'reminderSent', 'galleryDue'];
 
 const DEFAULT_SETTINGS = [
   ['Base price', '200'],

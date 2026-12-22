@@ -312,7 +312,7 @@ function rates(session) {
 function price(hours, session) { const h = Number(hours); if (!h) return ''; const r = rates(session); return r.base + Math.max(0, Math.ceil((h - 1) * 2 - 1e-9)) * r.extra; }
 function quote(c) { const p = price(c.hours, c.session); return p === '' ? '' : p + (Number(c.travel) || 0) - (Number(c.discountAmount) || 0); }
 function hoursLabel(h) { const n = Number(h); return n ? (n === 1 ? '1 hour' : n + ' hours') : ''; }
-function due(c) { return c.shootDate ? addDays(c.shootDate, 7 * Number(S.settings['Gallery weeks'] || 4)) : ''; }
+function due(c) { return /^\d{4}-\d{2}-\d{2}$/.test(c.galleryDue || '') ? c.galleryDue : c.shootDate ? addDays(c.shootDate, 7 * Number(S.settings['Gallery weeks'] || 4)) : ''; }
 function sums(c) {
   const total = Number(c.total) || 0, dep = c.deposit === '' ? 0 : Number(c.deposit) || 0;
   const owed = total ? (c.balancePaid ? 0 : total - (c.depositPaid ? dep : 0)) : 0;
@@ -404,7 +404,7 @@ function cardFor(c) {
     kids.push(h('span', { class: 'm' }, c.session + (c.shootDate ? ' · shot ' + fd(c.shootDate) : '')));
     const d = due(c);
     if (d) {
-      const left = days(S.today, d), span = 7 * Number(S.settings['Gallery weeks'] || 4);
+      const left = days(S.today, d), span = Math.max(7, days(c.shootDate, d));
       const pct = Math.min(100, Math.max(4, Math.round((1 - left / span) * 100)));
       kids.push(h('span', { class: left <= 7 ? 'flag' : 'm' }, left < 0 ? 'Gallery ' + -left + ' days late' : left === 0 ? 'Gallery due today' : 'Gallery due in ' + left + ' day' + (left === 1 ? '' : 's')));
       const bar = h('span', { class: 'bar' + (left <= 7 ? ' late' : '') }, h('i')); bar.firstChild.style.width = pct + '%'; kids.push(bar);
@@ -794,8 +794,9 @@ function galleryPanel(c, due, lateBy) {
   const g = S.galleries[c.id], first = (c.name || '').split(/\s+/)[0] || 'the client';
   const dueLine = due ? (['Shot', 'Editing'].includes(c.status) && lateBy <= 7
     ? h('p', { class: 'warn' }, lateBy < 0 ? 'Gallery is ' + -lateBy + ' days past due (' + fd(due) + ').' : lateBy === 0 ? 'Gallery is due today.' : 'Gallery due in ' + lateBy + ' day' + (lateBy === 1 ? '' : 's') + ', ' + fd(due) + '.')
-    : !g || g.status !== 'Sent' ? h('p', { class: 'note' }, 'Due ' + fd(due, true) + ', ' + S.settings['Gallery weeks'] + ' weeks after the shoot.') : null)
+    : !g || g.status !== 'Sent' ? h('p', { class: 'note' }, 'Due ' + fd(due, true) + (c.galleryDue ? ' (set by you).' : ', ' + S.settings['Gallery weeks'] + ' weeks after the shoot.')) : null)
     : h('p', { class: 'note' }, 'The due date appears once the shoot date is set.');
+  const dueField = (!g || g.status !== 'Sent') ? field(c, 'galleryDue', 'Custom due date (leave blank for ' + S.settings['Gallery weeks'] + ' weeks after the shoot)', 'date') : null;
   const linkIn = h('input', { id: 'f_folder', type: 'url', placeholder: 'https://drive.google.com/drive/folders/…' });
   let state, btns;
   if (!g || (!g.folder && !g.link)) {
@@ -823,7 +824,7 @@ function galleryPanel(c, due, lateBy) {
   const manual = !g || g.status === 'Folder' ? h('details', { style: 'margin-top:10px' }, h('summary', { style: 'cursor:pointer;font-size:13px;color:var(--muted)' }, 'Use a folder you already have'),
     h('div', { class: 'f', style: 'margin-top:10px' }, h('label', { for: 'f_folder' }, 'Drive folder link'), linkIn),
     h('button', { class: 'btn sm', onclick: () => publish(c, linkIn.value) }, 'Publish from this folder')) : null;
-  return h('section', { class: 'panel' }, h('h2', null, 'gallery'), dueLine, state, h('div', { class: 'acts', style: 'margin:4px 0 4px' }, btns), favs, manual);
+  return h('section', { class: 'panel' }, h('h2', null, 'gallery'), dueLine, dueField, state, h('div', { class: 'acts', style: 'margin:4px 0 4px' }, btns), favs, manual);
 }
 function galleryFor(c, then) { return run('getData').then((d) => { Object.assign(S, { clients: d.clients, contracts: d.contracts || {}, galleries: d.galleries || {} }); render(); if (then) then(); }); }
 function galleryFolder(c) {

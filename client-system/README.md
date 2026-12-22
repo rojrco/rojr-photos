@@ -95,6 +95,10 @@ Client manager: replace `Code.gs`, `Index.html` and `Emails.gs`; add a script fi
 
 Client manager: replace `Code.gs`, `Galleries.gs`, `Index.html`, `appsscript.json` and `Emails.gs`; add a script file `Polish` (`manager/Polish.gs`). Run `setup` (adds the new columns and Settings rows, installs the 8 am timer; approve Calendar and timer permissions), then **Deploy › Manage deployments › pencil › New version › Deploy**. The inquiry script doesn't change.
 
+## Custom gallery due date
+
+The gallery panel on a client page has **Custom due date**. Leave it blank and the due date is `Gallery weeks` (4) after the shoot; set it (say, a bigger brand shoot) and that date is used everywhere: the pipeline card, This week, the late warning, and the contract's "delivered by" date (for contracts made after it's set). It's the **Gallery due** column in Clients.
+
 ## Project names
 
 Each booking (one row in Clients) can have a **Project** name, set in the client page's shoot panel or when adding a client. When set, it's the gallery title, the Drive gallery folder name, the contract heading and the name on cards and lists; the client's name still shows underneath. A returning client gets a new row (**+ New project for …** on their page copies the name and email), and the shoot panel links their other bookings.
