@@ -265,6 +265,7 @@ function galleryJson_(code) {
     session: client.session || '',
     date: client.shootDate || '',
     expires: g.expires,
+    cover: g.cover,   // the photo chosen in the client manager; blank means the first one
     photos: JSON.parse(g.photos || '[]').map((p) => ({ id: p[0], name: p[1], w: p[2] || 0, h: p[3] || 0 })),
     zip: zip ? { id: zip[0], name: zip[1], size: zip[2] } : null,
     favourites: JSON.parse(g.favourites || '[]'),
@@ -337,7 +338,7 @@ function findGallery_(code) {
   const i = rows.findIndex((r, n) => n > 0 && String(r[head.indexOf('Code')]) === code);
   if (i < 1) return null;
   const get = (n) => { const v = rows[i][head.indexOf(n)]; return v instanceof Date ? Utilities.formatDate(v, 'America/Winnipeg', 'yyyy-MM-dd') : String(v == null ? '' : v); };
-  return { row: i + 1, clientId: get('Client ID'), status: get('Status'), expires: get('Expires on'), opened: get('Opened on'), photos: get('Photos'), zip: get('ZIP'), favourites: get('Favourites'),
+  return { row: i + 1, clientId: get('Client ID'), status: get('Status'), expires: get('Expires on'), opened: get('Opened on'), photos: get('Photos'), zip: get('ZIP'), favourites: get('Favourites'), cover: get('Cover'),
     notesReady: ['Client note', 'Note tags', 'Note OK to share', 'Note left on'].every((n) => head.indexOf(n) > -1), noteOn: get('Note left on') };
 }
 

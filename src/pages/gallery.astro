@@ -291,7 +291,8 @@ import { url } from '../lib/shoots';
         document.title = j.title + ' · Your gallery · JR Francisco Photography';
         $('[data-title]').textContent = String(j.title).toLowerCase();
         $('[data-meta]').textContent = [j.date ? fd(j.date) : '', photos.length + ' photos', j.expires ? 'Available until ' + fd(j.expires, false) : ''].filter(Boolean).join(' · ');
-        if (photos[0]) { const c = $('[data-cover]') as HTMLImageElement; setSrc(c, photos[0].id, 2400); c.hidden = false; }
+        const top = photos.find((p) => p.id === j.cover) || photos[0];   // the cover chosen in the client manager, or the first photo
+        if (top) { const c = $('[data-cover]') as HTMLImageElement; setSrc(c, top.id, 2400); c.hidden = false; }
         $('[data-tip-zip]').hidden = !j.zip;
         if (j.zip) ['[data-zip]', '[data-zip2]'].forEach((s) => { const a = $(s) as HTMLAnchorElement; a.href = download(j.zip.id); a.hidden = false; });
         $('[data-preview]').hidden = live;

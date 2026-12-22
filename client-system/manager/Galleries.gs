@@ -10,10 +10,12 @@
  *    client to Delivered. The client's hearts (favourites) show up here.
  * 4. The client can leave a note about their experience at the bottom of the gallery.
  *    It shows on their client page, with whether it's OK to share.
+ * 5. "Choose cover" picks the photo at the top of the gallery and in the gallery email.
+ *    Without one (or if that photo leaves the folder), the first photo is used.
  */
 
 const GALLERY_COLUMNS = ['Gallery ID', 'Client ID', 'Code', 'Folder ID', 'Created', 'Sent on', 'Expires on', 'Opened on', 'Photos', 'ZIP', 'Favourites', 'Status', 'Closing reminder sent',
-  'Client note', 'Note tags', 'Note OK to share', 'Note left on', 'Note request sent'];
+  'Client note', 'Note tags', 'Note OK to share', 'Note left on', 'Note request sent', 'Cover'];
 const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
 /** Makes the client's Drive folder and returns its link. */
@@ -121,6 +123,30 @@ function photoMeta_(folderId) {
   return out;
 }
 
+/** The chosen cover's file id, or the first photo's when none is chosen or it's no longer in the gallery. */
+function coverId_(cover, photos) {
+  return photos.some((p) => p[0] === cover) ? cover : photos.length ? photos[0][0] : '';
+}
+
+/** Every photo in the gallery, for the cover picker. */
+function galleryPhotos(clientId) {
+  const k = galleryFor_(clientId);
+  const photos = JSON.parse((k && k.photos) || '[]');
+  if (!photos.length) throw new Error('Publish the gallery first.');
+  return { cover: coverId_(k.cover, photos), chosen: photos.some((p) => p[0] === k.cover), photos: photos.map((p) => ({ id: p[0], name: p[1], w: p[2] || 0, h: p[3] || 0 })) };
+}
+
+/** Sets the cover photo. A blank id goes back to the first photo. */
+function setGalleryCover(clientId, photoId) {
+  const k = galleryFor_(clientId);
+  const photos = JSON.parse((k && k.photos) || '[]');
+  const id = String(photoId || '');
+  if (!photos.length) throw new Error('Publish the gallery first.');
+  if (id && !photos.some((p) => p[0] === id)) throw new Error('That photo isn’t in the gallery any more. Refresh photos and try again.');
+  setGallery_(clientId, { Cover: id });
+  return { cover: coverId_(id, photos), chosen: !!id };
+}
+
 /** Emails the gallery, sets the expiry and moves the client to Delivered. */
 function sendGallery(clientId) {
   const k = galleryFor_(clientId);
@@ -133,7 +159,7 @@ function sendGallery(clientId) {
   expires.setMonth(expires.getMonth() + months);
   const link = CONFIG.site + '/gallery/?g=' + k.code;
   const photos = JSON.parse(k.photos || '[]');
-  const g = { name: c.name, project: c.project, link: link, count: photos.length, expires: fmt_(expires), cover: photos.length ? photos[0][0] : '', hasZip: !!k.zip };
+  const g = { name: c.name, project: c.project, link: link, count: photos.length, expires: fmt_(expires), cover: coverId_(k.cover, photos), hasZip: !!k.zip };
   MailApp.sendEmail({
     to: c.email, replyTo: CONFIG.ownerEmail, name: CONFIG.senderName,
     subject: 'Your gallery is ready · ' + CONFIG.senderName,
@@ -170,7 +196,7 @@ function readGalleries_() {
     created: get(r, 'Created'), sent: get(r, 'Sent on'), expires: get(r, 'Expires on'), opened: get(r, 'Opened on'),
     photos: get(r, 'Photos'), zip: get(r, 'ZIP'), favourites: get(r, 'Favourites'), status: get(r, 'Status'),
     closingSent: head.indexOf('Closing reminder sent') > -1 ? get(r, 'Closing reminder sent') : '',
-    note: get(r, 'Client note'), noteTags: get(r, 'Note tags').split(',').map((t) => t.trim()).filter(Boolean), noteShare: get(r, 'Note OK to share') === 'Yes', noteOn: get(r, 'Note left on'), noteRequested: get(r, 'Note request sent'),
+    note: get(r, 'Client note'), noteTags: get(r, 'Note tags').split(',').map((t) => t.trim()).filter(Boolean), noteShare: get(r, 'Note OK to share') === 'Yes', noteOn: get(r, 'Note left on'), noteRequested: get(r, 'Note request sent'), cover: get(r, 'Cover'),
   }));
 }
 
@@ -186,7 +212,7 @@ function gallerySummaries_() {
     const favIds = JSON.parse(g.favourites || '[]');
     out[g.clientId] = {
       status: g.status, sent: g.sent, expires: g.expires, opened: g.opened,
-      count: photos.length, zip: !!g.zip,
+      count: photos.length, zip: !!g.zip, cover: coverId_(g.cover, photos), coverChosen: photos.some((p) => p[0] === g.cover),
       folder: g.folderId ? 'https://drive.google.com/drive/folders/' + g.folderId : '',
       link: g.code ? CONFIG.site + '/gallery/?g=' + g.code : '',
       favourites: photos.filter((p) => favIds.indexOf(p[0]) > -1).map((p) => p[1]),

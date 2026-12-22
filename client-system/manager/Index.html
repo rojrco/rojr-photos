@@ -184,6 +184,21 @@ dialog h2{margin:0 0 14px;font-size:24px}
 .mlegend i.b{background:var(--rust);border-color:var(--rust)}.mlegend i.x{border-color:var(--line)}
 .mprev .warn{margin-top:10px;font-size:13px}
 .mpill{display:inline-block;font-size:12px;font-weight:700;border-radius:999px;padding:3px 9px;background:#F3DDD3;color:var(--rust)}.mpill.paid{background:#DCEAD4;color:var(--green)}
+/* gallery cover */
+.cover{display:flex;align-items:center;gap:14px;margin:12px 0 8px}
+.cover img{flex:none;width:132px;height:88px;object-fit:cover;border-radius:12px;background:var(--soft)}
+.cover strong{display:block;margin-bottom:2px}.cover .btn{margin-top:8px}
+#coverDlg{width:min(860px,94vw);max-height:88vh;max-height:88dvh;overflow:hidden}
+#coverDlg[open]{display:flex;flex-direction:column}
+#coverDlg h2{margin-bottom:4px}#coverDlg .note{margin:0 0 14px}
+.cgrid{flex:1;min-height:0;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;grid-auto-rows:max-content;padding:4px;align-content:start}
+.cpick{all:unset;box-sizing:border-box;cursor:pointer;position:relative;border-radius:12px;background:var(--soft);overflow:hidden}
+.cpick img{width:100%;height:auto;aspect-ratio:1;object-fit:contain;display:block;opacity:0;transition:opacity .2s}.cpick img.in{opacity:1}
+.cpick:hover{box-shadow:0 0 0 2px var(--muted)}.cpick:focus-visible{box-shadow:0 0 0 3px var(--ink)}
+.cpick[aria-pressed=true]{box-shadow:0 0 0 3px var(--rust)}
+.cpick[aria-pressed=true]::after{content:"Cover";position:absolute;left:8px;bottom:8px;background:#A8432A;color:#F4F1EC;font-size:12px;font-weight:700;border-radius:999px;padding:3px 10px}
+#coverDlg .acts{margin:14px 0 0;justify-content:flex-end}
+@media (max-width:820px){.cgrid{grid-template-columns:repeat(3,1fr);gap:6px}#coverDlg{padding:18px}}
 /* Dark mode (the default, so the manager never looks like the public site). The light Prairie look is one click away in the sidebar. */
 html[data-theme=dark]{color-scheme:dark;--bone:#161412;--card:#221F1B;--ink:#ECE5D8;--rust:#C9603F;--muted:#A69D8F;--line:#38332C;--soft:#4A443B;--green:#6FA37B}
 html[data-theme=dark] [data-status=New]{--sc:#E38D70;--st:#3B241C}
@@ -248,6 +263,16 @@ html[data-theme=dark] .tabbar .lens{background:rgba(255,255,255,.1);box-shadow:i
       <button class="btn rust" value="ok">Mark paid</button>
     </div>
   </form>
+</dialog>
+<dialog id="coverDlg" aria-labelledby="coverTitle">
+  <h2 id="coverTitle">choose a cover</h2>
+  <p class="note">It opens the gallery and tops the gallery email. Landscape photos fit best: the gallery crops tall ones, especially on computers.</p>
+  <div class="cgrid" id="coverGrid"></div>
+  <div class="acts">
+    <button class="btn" type="button" id="coverFirst">Use first photo</button>
+    <button class="btn" type="button" id="coverCancel">Cancel</button>
+    <button class="btn rust" type="button" id="coverSave">Save cover</button>
+  </div>
 </dialog>
 <script>
 const PIPE = ['New', 'Chatted', 'Booked', 'Shot', 'Editing', 'Delivered'];
@@ -817,6 +842,9 @@ function galleryPanel(c, due, lateBy) {
       h('a', { class: 'btn sm', href: g.folder, target: '_blank', rel: 'noopener' }, 'Drive folder'),
       h('button', { class: 'btn sm', onclick: () => publish(c) }, 'Refresh photos')];
   }
+  const cover = g && g.link && g.cover ? h('div', { class: 'cover' }, driveImg(h('img', { alt: 'Current cover photo', referrerpolicy: 'no-referrer' }), g.cover, 400),
+    h('div', null, h('strong', null, 'Cover photo'), h('span', { class: 'note' }, g.coverChosen ? 'Chosen by you' : 'First photo in the gallery'),
+      h('div', null, h('button', { class: 'btn sm', onclick: () => chooseCover(c) }, g.coverChosen ? 'Change cover' : 'Choose cover')))) : null;
   const favs = g && g.favourites && g.favourites.length ? h('div', { style: 'margin-top:8px' },
     h('p', { style: 'margin:0 0 6px;font-weight:600' }, '♥ ' + g.favourites.length + ' favourite' + (g.favourites.length === 1 ? '' : 's')),
     h('p', { class: 'quote', style: 'margin:0 0 8px' }, g.favourites.join(', ')),
@@ -831,7 +859,50 @@ function galleryPanel(c, due, lateBy) {
   const manual = !g || g.status === 'Folder' ? h('details', { style: 'margin-top:10px' }, h('summary', { style: 'cursor:pointer;font-size:13px;color:var(--muted)' }, 'Use a folder you already have'),
     h('div', { class: 'f', style: 'margin-top:10px' }, h('label', { for: 'f_folder' }, 'Drive folder link'), linkIn),
     h('button', { class: 'btn sm', onclick: () => publish(c, linkIn.value) }, 'Publish from this folder')) : null;
-  return h('section', { class: 'panel' }, h('h2', null, 'gallery'), dueLine, dueField, state, h('div', { class: 'acts', style: 'margin:4px 0 4px' }, btns), favs, note, manual);
+  return h('section', { class: 'panel' }, h('h2', null, 'gallery'), dueLine, dueField, state, h('div', { class: 'acts', style: 'margin:4px 0 4px' }, btns), cover, favs, note, manual);
+}
+/** Loads a Drive preview, trying Google's second image address and pausing between tries. */
+function driveImg(img, id, w, done) {
+  let n = 0;
+  const src = () => (n % 2 ? 'https://lh3.googleusercontent.com/d/' + encodeURIComponent(id) + '=w' + w : 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w' + w);
+  img.onload = () => { img.classList.add('in'); if (done) done(); };
+  img.onerror = () => { if (++n < 5) setTimeout(() => { img.src = src(); }, 500 * n); else if (done) done(); };
+  img.src = src();
+  return img;
+}
+/** The cover picker. Previews load as they scroll into view, six at a time, so big galleries don't get throttled. */
+function chooseCover(c) {
+  const dlg = document.getElementById('coverDlg'), grid = document.getElementById('coverGrid');
+  const save = document.getElementById('coverSave'), first = document.getElementById('coverFirst'), cancel = document.getElementById('coverCancel');
+  const token = chooseCover.t = {};                       // ignores answers for a picker that was closed
+  const open = () => chooseCover.t === token && dlg.open;
+  let pick = '', start = '', seen = null, active = 0;
+  const queue = [];
+  const pump = () => { while (open() && active < 6 && queue.length) { const [img, id] = queue.shift(); active++; driveImg(img, id, 400, () => { active--; pump(); }); } };
+  const store = (id) => {
+    [save, first].forEach((b) => { b.disabled = true; });
+    run('setGalleryCover', c.id, id).then((r) => {
+      Object.assign(S.galleries[c.id], { cover: r.cover, coverChosen: r.chosen });
+      if (open()) dlg.close();
+      render(); toast(r.chosen ? 'Cover saved' : 'Cover set to the first photo');
+    }).catch((e) => { if (open()) { save.disabled = pick === start; first.disabled = false; dlg.close(); } fail(e); });
+  };
+  save.disabled = true; first.disabled = true;
+  save.onclick = () => store(pick); first.onclick = () => store(''); cancel.onclick = () => dlg.close();
+  dlg.onclose = () => { if (seen) seen.disconnect(); grid.replaceChildren(); };
+  grid.replaceChildren(h('p', { class: 'note' }, 'Loading photos…'));
+  dlg.showModal();
+  run('galleryPhotos', c.id).then((d) => {
+    if (!open()) return;
+    pick = d.cover; start = d.chosen ? d.cover : ''; first.disabled = !d.chosen; save.disabled = pick === start;
+    seen = new IntersectionObserver((es) => { es.forEach((e) => { if (e.isIntersecting) { seen.unobserve(e.target); queue.push([e.target.firstChild, e.target.dataset.id]); } }); pump(); }, { root: grid, rootMargin: '300px 0px' });
+    const tiles = d.photos.map((p) => h('button', { class: 'cpick', type: 'button', 'data-id': p.id, 'aria-label': p.name, title: p.name, 'aria-pressed': String(p.id === pick), onclick: (e) => {
+      pick = p.id; tiles.forEach((t) => t.setAttribute('aria-pressed', String(t === e.currentTarget))); save.disabled = pick === start;
+    } }, h('img', { alt: '', referrerpolicy: 'no-referrer' })));
+    grid.replaceChildren(...tiles);
+    tiles.forEach((t) => seen.observe(t));
+    const on = tiles.find((t) => t.dataset.id === pick); if (on) on.scrollIntoView({ block: 'center' });
+  }).catch((e) => { if (open()) dlg.close(); fail(e); });
 }
 function galleryFor(c, then) { return run('getData').then((d) => { Object.assign(S, { clients: d.clients, contracts: d.contracts || {}, galleries: d.galleries || {} }); render(); if (then) then(); }); }
 function galleryFolder(c) {
