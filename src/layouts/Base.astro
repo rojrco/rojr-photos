@@ -11,8 +11,9 @@ interface Props {
   current?: 'home' | 'work' | 'about' | 'book';
   image?: string;
   imageAlt?: string;
+  noindex?: boolean;
 }
-const { title, description = `${site.tagline}. Photography by ${site.name} in ${site.location}.`, current, image, imageAlt } = Astro.props;
+const { title, description = `${site.tagline}. Photography by ${site.name} in ${site.location}.`, current, image, imageAlt, noindex = false } = Astro.props;
 const fullTitle = title ? `${title} · ${site.name} Photography` : `${site.name} · Winnipeg Photographer for Portraits, Brands & Couples`;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 // Share image: the page's own, otherwise the newest featured shoot's cover.
@@ -49,7 +50,7 @@ const nav = [
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
-    <link rel="canonical" href={canonical} />
+    {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
     <link rel="icon" href={url('favicon.svg')} type="image/svg+xml" />
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />

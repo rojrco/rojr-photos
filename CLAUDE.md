@@ -47,7 +47,7 @@ For an About portrait, add the photo to a shoot folder (or a hidden shoot such a
 
 ## Search engines (SEO)
 - `Base.astro` sets the title, description, canonical link, share image (a page's own, otherwise the first featured shoot's cover) and, on the homepage, the business details as structured data (ProfessionalService in Winnipeg, Instagram and LinkedIn links).
-- `src/pages/sitemap.xml.ts` lists every public page and shoot (hidden shoots stay out); `src/pages/robots.txt.ts` points to it and keeps `/gallery/` (client galleries) out of search.
+- `src/pages/sitemap.xml.ts` lists every public page and shoot (hidden shoots stay out); `src/pages/robots.txt.ts` points to it. Client galleries (`/gallery/`), contracts (`/contract/`) and the 404 page stay out of search through a `noindex` tag, not robots.txt, so Google can read it.
 - Google Search Console: property `rojr.co` (Domain type) under JR's Google account, sitemap `https://www.rojr.co/sitemap.xml` submitted Dec 19, 2026.
 - A shoot's `summary` is its search description; its story is the page's main text, so a few sentences naming the place and kind of shoot help it rank.
 
