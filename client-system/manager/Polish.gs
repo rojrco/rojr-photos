@@ -14,7 +14,7 @@ const POLISH_SETTINGS = [
   ['Daily emails', 'Yes'],
   ['Note request email', 'Yes'],
   ['Note request days', '7'],
-  ['Google review link', ''],
+  ['Note tags', 'Great communication, Well organized, Made me feel comfortable, Easy to work with, Creative ideas, Fun shoot, Love the photos'],
 ];
 
 /* ---------- the daily timer ---------- */
@@ -98,7 +98,7 @@ function sendNoteRequests_(s) {
   const today = fmt_(new Date()), latest = ago(wait), earliest = ago(wait + 14);
   const clients = readClients_();
   let n = 0;
-  readGalleries_().filter((g) => g.status === 'Sent' && g.code && g.sent && g.sent <= latest && g.sent >= earliest && (!g.expires || g.expires >= today) && !g.note && !g.noteRequested).forEach((g) => {
+  readGalleries_().filter((g) => g.status === 'Sent' && g.code && g.sent && g.sent <= latest && g.sent >= earliest && (!g.expires || g.expires >= today) && !g.noteOn && !g.noteRequested).forEach((g) => {
     const c = clients.find((x) => x.id === g.clientId);
     if (!c || !c.email || ['Declined', 'Archived'].indexOf(c.status) > -1) return;
     const info = { name: c.name, link: CONFIG.site + '/gallery/?g=' + g.code };
@@ -203,7 +203,7 @@ function emailPreviews() {
   const pay = Object.assign({}, sample, { method: 'e-Transfer', invoice: '2027-004', paidOn: '2027-04-02' });
   const rem = reminderData_(Object.assign({}, sample, { depositPaid: '2027-04-02' }), s);
   const g = { name: 'Priya Shah', project: '', link: CONFIG.site + '/gallery/?g=sample', count: 30, expires: '2027-08-10', cover: '', hasZip: true };
-  const note = { name: 'Priya Shah', project: '', text: 'This is where the client’s note appears.', share: true };
+  const note = { name: 'Priya Shah', project: '', text: 'This is where the client’s note appears.', tags: 'Great communication, Well organized', share: true };
   const m = { heading: 'minis are open.', message: 'Spring mini sessions are booking now: 20 minutes, 10 edited photos, at a park in Winnipeg.\n\nSpots go fast, so grab yours soon.', link: CONFIG.site + '/book/' };
   const list = [
     ['inquiry', 'Inquiry received', 'To the client when they send the form', clientSubject_(q.id), clientInquiryEmail_(q, s, vars), clientInquiryText_(q, s, vars)],

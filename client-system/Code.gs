@@ -44,6 +44,7 @@ const DEFAULT_SETTINGS = [
   ['Reply intro', "Got your message about a {session}. I'll be in touch within two days to set up a quick chat, where we'll talk ideas, outfits, location and timing."],
   ['Reply sign-off', 'Talk soon,'],
   ['Waitlist reply', "You're on the list. You'll hear first when mini sessions open."],
+  ['Note tags', 'Great communication, Well organized, Made me feel comfortable, Easy to work with, Creative ideas, Fun shoot, Love the photos'],
 ];
 
 /** Run once from the Apps Script editor: creates the Sheet and remembers it. */
@@ -268,7 +269,7 @@ function galleryJson_(code) {
     zip: zip ? { id: zip[0], name: zip[1], size: zip[2] } : null,
     favourites: JSON.parse(g.favourites || '[]'),
     // The note box shows only when this is here. The note itself is never sent back: anyone with the link could read it.
-    note: g.notesReady ? { left: !!g.note, review: reviewLink_() } : null,
+    note: g.notesReady ? { left: !!g.noteOn, tags: noteTags_() } : null,
   });
 }
 
@@ -292,10 +293,12 @@ function handleFavourite_(p) {
   }
 }
 
-/** The client's note about their experience, from the gallery page. One per gallery. */
+/** The client's note about their experience (tags, words or both), from the gallery page. One per gallery. */
 function handleNote_(p) {
   const code = String(p.code || ''), text = clean_(p.note, 2000), share = p.share === '1';
-  if (!/^[a-f0-9]{20}$/.test(code) || text.length < 2) return json_({ ok: false, error: 'input' });
+  const picked = clean_(p.tags, 1000).split('|');
+  const tags = noteTags_().filter((t) => picked.indexOf(t) > -1);   // only tags from the list count
+  if (!/^[a-f0-9]{20}$/.test(code) || (text.length < 2 && !tags.length)) return json_({ ok: false, error: 'input' });
   const lock = LockService.getScriptLock();
   lock.waitLock(10000);
   let g;
@@ -303,15 +306,15 @@ function handleNote_(p) {
     g = findGallery_(code);
     const today = Utilities.formatDate(new Date(), 'America/Winnipeg', 'yyyy-MM-dd');
     if (!g || g.status !== 'Sent' || !g.notesReady || (g.expires && g.expires < today)) return json_({ ok: false });
-    if (g.note) return ok_();                                       // already left: keep the first one
-    setGalleryRow_(g.row, { 'Client note': cell_(text), 'Note OK to share': share ? 'Yes' : 'No', 'Note left on': new Date() });
+    if (g.noteOn) return ok_();                                      // already left: keep the first one
+    setGalleryRow_(g.row, { 'Client note': cell_(text), 'Note tags': cell_(tags.join(', ')), 'Note OK to share': share ? 'Yes' : 'No', 'Note left on': new Date() });
   } finally {
     lock.releaseLock();
   }
   // The note is saved; a problem with the alert never undoes it.
   try {
     const client = findClient_(g.clientId) || {};
-    const n = { name: client.name || 'A client', project: client.project || '', text: text, share: share };
+    const n = { name: client.name || 'A client', project: client.project || '', text: text, tags: tags.join(', '), share: share };
     const subject = 'New client note: ' + n.name + ' (' + g.clientId + ')';
     MailApp.sendEmail({ to: CONFIG.ownerEmail, name: 'rojr galleries', subject: subject, htmlBody: ownerNoteEmail_(n), body: ownerNoteText_(n) });
     alertToInbox_(subject);
@@ -321,10 +324,9 @@ function handleNote_(p) {
   return ok_();
 }
 
-/** "Google review link" from Settings, if it's a real Google address. Blank hides the Google step. */
-function reviewLink_() {
-  const l = String(settings_()['Google review link'] || '').trim();
-  return /^https:\/\/([\w-]+\.)*(google\.(com|ca)|g\.page|goo\.gl)\//i.test(l) ? l : '';
+/** The tags a client can pick, from "Note tags" in Settings (separated by commas). Blank means no tags. */
+function noteTags_() {
+  return String(settings_()['Note tags'] || '').split(',').map((t) => t.trim()).filter(Boolean).slice(0, 12);
 }
 
 function findGallery_(code) {
@@ -336,7 +338,7 @@ function findGallery_(code) {
   if (i < 1) return null;
   const get = (n) => { const v = rows[i][head.indexOf(n)]; return v instanceof Date ? Utilities.formatDate(v, 'America/Winnipeg', 'yyyy-MM-dd') : String(v == null ? '' : v); };
   return { row: i + 1, clientId: get('Client ID'), status: get('Status'), expires: get('Expires on'), opened: get('Opened on'), photos: get('Photos'), zip: get('ZIP'), favourites: get('Favourites'),
-    notesReady: ['Client note', 'Note OK to share', 'Note left on'].every((n) => head.indexOf(n) > -1), note: get('Client note') };
+    notesReady: ['Client note', 'Note tags', 'Note OK to share', 'Note left on'].every((n) => head.indexOf(n) > -1), noteOn: get('Note left on') };
 }
 
 function setGalleryRow_(row, values) {

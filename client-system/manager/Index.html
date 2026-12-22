@@ -413,7 +413,7 @@ function cardFor(c) {
   } else {
     kids.push(h('span', { class: 'm' }, c.session + (c.gallerySent ? ' · sent ' + fd(c.gallerySent) : '')));
     const g = S.galleries[c.id];
-    if (g && g.status === 'Sent') kids.push(h('span', { class: 'm' }, (g.opened ? 'Opened' : 'Not opened yet') + (g.favourites.length ? ' · ' + g.favourites.length + ' favourite' + (g.favourites.length === 1 ? '' : 's') : '') + (g.note ? ' · left a note' : '')));
+    if (g && g.status === 'Sent') kids.push(h('span', { class: 'm' }, (g.opened ? 'Opened' : 'Not opened yet') + (g.favourites.length ? ' · ' + g.favourites.length + ' favourite' + (g.favourites.length === 1 ? '' : 's') : '') + (g.noteOn ? ' · left a note' : '')));
     if (s.owed) kids.push(h('span', { class: 'flag' }, money(s.owed) + ' still owed'));
   }
   const card = h('button', { class: 'card' + (c.status === 'Delivered' ? ' done' : ''), 'data-status': c.status, draggable: 'true', onclick: () => go('client', c.id) }, kids);
@@ -821,11 +821,12 @@ function galleryPanel(c, due, lateBy) {
     h('p', { style: 'margin:0 0 6px;font-weight:600' }, '♥ ' + g.favourites.length + ' favourite' + (g.favourites.length === 1 ? '' : 's')),
     h('p', { class: 'quote', style: 'margin:0 0 8px' }, g.favourites.join(', ')),
     h('button', { class: 'btn sm', onclick: () => copy(g.favourites.map((n) => n.replace(/\.[^.]+$/, '')).join(', ')) }, 'Copy file names for Lightroom')) : null;
-  const note = !g || g.status === 'Folder' || g.status === 'Ready' ? null : g.note ? h('div', { style: 'margin-top:14px' },
-    h('p', { style: 'margin:0 0 6px;font-weight:600' }, 'Their note' + (g.noteOn ? ' · ' + fd(g.noteOn) : '')),
-    h('p', { class: 'quote', style: 'margin:0 0 6px;white-space:pre-wrap;overflow-wrap:anywhere' }, g.note),
+  const note = !g || g.status === 'Folder' || g.status === 'Ready' ? null : g.noteOn ? h('div', { style: 'margin-top:14px' },
+    h('p', { style: 'margin:0 0 6px;font-weight:600' }, 'Their note · ' + fd(g.noteOn)),
+    g.noteTags.length ? h('div', { style: 'display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px' }, g.noteTags.map((t) => h('span', { style: 'border:1px solid currentColor;border-radius:999px;padding:3px 10px;font-size:13px' }, t))) : null,
+    g.note ? h('p', { class: 'quote', style: 'margin:0 0 6px;white-space:pre-wrap;overflow-wrap:anywhere' }, g.note) : null,
     h('p', { class: 'note', style: 'margin:0 0 8px' }, g.noteShare ? 'OK to share on rojr.co, with their first name.' : 'Private. Ask before sharing it.'),
-    h('button', { class: 'btn sm', onclick: () => copy(g.note, 'Note copied') }, 'Copy note'))
+    g.note ? h('button', { class: 'btn sm', onclick: () => copy(g.note, 'Note copied') }, 'Copy note') : null)
     : h('p', { class: 'note', style: 'margin-top:12px' }, 'No note yet' + (g.noteRequested ? ' · asked by email ' + fd(g.noteRequested) : '') + '.');
   const manual = !g || g.status === 'Folder' ? h('details', { style: 'margin-top:10px' }, h('summary', { style: 'cursor:pointer;font-size:13px;color:var(--muted)' }, 'Use a folder you already have'),
     h('div', { class: 'f', style: 'margin-top:10px' }, h('label', { for: 'f_folder' }, 'Drive folder link'), linkIn),
