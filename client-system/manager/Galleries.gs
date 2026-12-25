@@ -8,7 +8,7 @@
  *    in the Galleries tab. The client sees it at rojr.co/gallery/?g=<code>.
  * 3. "Send gallery" emails the link, starts the 3-month window and moves the
  *    client to Delivered. The client's hearts (favourites) show up here.
- * 4. The client can leave a note about their experience at the bottom of the gallery.
+ * 4. The client can leave a note about their experience from the gallery's Leave a review button.
  *    It shows on their client page, with whether it's OK to share.
  * 5. "Choose cover" picks the photo at the top of the gallery and in the gallery email.
  *    Without one (or if that photo leaves the folder), the first photo is used.

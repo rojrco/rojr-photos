@@ -18,13 +18,19 @@ import { url } from '../lib/shoots';
     <meta name="theme-color" content="#1C1A17" />
   </head>
   <body class="gl" data-endpoint={site.formEndpoint}>
+    <div class="gl-sticky" data-sticky>
+      <div class="gl-in gl-top">
+        <a class="gl-logo" href={url('')} aria-label={`${site.name}, home`}><Logo /></a>
+        <span class="gl-name" aria-hidden="true" data-name></span>
+        <div class="gl-acts">
+          <button class="gl-rev" type="button" aria-haspopup="dialog" aria-label="Leave a review" data-note-open hidden><span class="gl-long">Leave a review</span><span class="gl-short">Review</span></button>
+          <a class="gl-zip" href="#" data-zip hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 20h14" /></svg>Download all</a>
+        </div>
+      </div>
+    </div>
     <header class="gl-hero">
       <img class="gl-cover" alt="" data-cover hidden />
       <div class="gl-shade"></div>
-      <div class="gl-in gl-top">
-        <a class="gl-logo" href={url('')} aria-label={`${site.name}, home`}><Logo /></a>
-        <a class="gl-zip" href="#" data-zip hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 20h14" /></svg>Download all</a>
-      </div>
       <div class="gl-in gl-head">
         <span class="gl-kicker">Your gallery</span>
         <h1 data-title>loading…</h1>
@@ -45,27 +51,29 @@ import { url } from '../lib/shoots';
       <div class="gl-grid" data-grid></div>
       <p class="gl-empty" data-empty hidden>No favourites yet. Tap the heart on any photo to add it here.</p>
       <div class="gl-end"><a class="gl-zip dark" href="#" data-zip2 hidden>Download all (ZIP)</a></div>
-      <section class="gl-say" id="note" aria-labelledby="note-h" tabindex="-1" data-note hidden>
-        <form data-note-form>
-          <h2 id="note-h">how was it?</h2>
-          <p id="note-p">I'd love to hear how the shoot went for you. Tap any that fit, add a few words, or both.</p>
-          <fieldset class="gl-tags" data-note-tags hidden><legend class="gl-sr">What stood out?</legend></fieldset>
-          <label class="gl-sr" for="note-t">Your note</label>
-          <textarea id="note-t" rows="4" maxlength="2000" aria-describedby="note-p" placeholder="Anything you'd like to add" data-note-text></textarea>
-          <p class="gl-ok" id="note-ok">By sending this, you're OK with me sharing it on rojr.co with your first name. Want to keep it between us? <a href={`mailto:${site.email}`}>Email me</a> instead.</p>
-          <button class="gl-send" type="submit" aria-describedby="note-ok" data-note-send>Send note</button>
-          <p class="gl-err" role="alert" data-note-err></p>
-        </form>
-        <div data-note-done tabindex="-1" hidden>
-          <h2>thank you.</h2>
-          <p data-note-thanks>Your note is on its way to me. It means a lot.</p>
-        </div>
-      </section>
     </main>
 
     <main class="gl-in gl-main" data-missing hidden>
       <p class="gl-lede" data-missing-text>This gallery link isn't working. Email <a href={`mailto:${site.email}`}>{site.email}</a> and I'll sort it out.</p>
     </main>
+
+    <dialog class="gl-say" aria-labelledby="note-h" data-note>
+      <button class="gl-x" type="button" aria-label="Close" data-note-close><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
+      <form data-note-form>
+        <h2 id="note-h">how was it?</h2>
+        <p id="note-p">I'd love to hear how the shoot went for you. Tap any that fit, add a few words, or both.</p>
+        <fieldset class="gl-tags" data-note-tags hidden><legend class="gl-sr">What stood out?</legend></fieldset>
+        <label class="gl-sr" for="note-t">Your review</label>
+        <textarea id="note-t" rows="4" maxlength="2000" aria-describedby="note-p" placeholder="Anything you'd like to add" data-note-text></textarea>
+        <p class="gl-ok" id="note-ok">By sending this, you're OK with me sharing it on rojr.co with your first name. Want to keep it between us? <a href={`mailto:${site.email}`}>Email me</a> instead.</p>
+        <button class="gl-send" type="submit" aria-describedby="note-ok" data-note-send>Send review</button>
+        <p class="gl-err" role="alert" data-note-err></p>
+      </form>
+      <div data-note-done tabindex="-1" hidden>
+        <h2>thank you.</h2>
+        <p data-note-thanks>Your review is on its way to me. It means a lot.</p>
+      </div>
+    </dialog>
 
     <div class="gl-view" role="dialog" aria-modal="true" aria-label="Photo viewer" data-view hidden>
       <div class="gl-vbar">
@@ -245,13 +253,13 @@ import { url } from '../lib/shoots';
         drawGrid();
       }));
 
-      /** The note box under the photos. `note` comes from the script; without it (older script) the box stays hidden. */
+      /** The review pop-up, opened from the header. `note` comes from the script; without it (older script) the button stays hidden. */
       function setupNote(note: { left: boolean; tags: string[] } | null) {
         if (!note) return;
         const text = $('[data-note-text]') as HTMLTextAreaElement, send = $('[data-note-send]') as HTMLButtonElement, err = $('[data-note-err]');
         const done = (fresh: boolean) => {
           $('[data-note-form]').hidden = true; $('[data-note-done]').hidden = false;
-          if (!fresh) $('[data-note-thanks]').textContent = 'I got your note. It means a lot.';
+          if (!fresh) $('[data-note-thanks]').textContent = 'I got your review. It means a lot.';
           if (fresh) $('[data-note-done]').focus({ preventScroll: true });
         };
         (note.tags || []).forEach((t) => {
@@ -262,7 +270,7 @@ import { url } from '../lib/shoots';
         if (live) $('[data-note-form]').addEventListener('input', () => { err.textContent = ''; });
         const picked = () => [...document.querySelectorAll<HTMLInputElement>('[data-note-tags] input:checked')].map((i) => i.value);
         if (note.left) done(false);
-        if (!live) { send.disabled = true; err.textContent = "Preview: notes turn on once the gallery is sent."; }
+        if (!live) { send.disabled = true; err.textContent = "Preview: reviews turn on once the gallery is sent."; }
         $('[data-note-form]').addEventListener('submit', async (e) => {
           e.preventDefault();
           if (!live || send.disabled) return;
@@ -272,14 +280,33 @@ import { url } from '../lib/shoots';
             const r = await fetch(endpoint, { method: 'POST', body: new URLSearchParams({ kind: 'note', code, note: text.value.trim(), tags: picked().join('|'), share: '1' }) });
             const j = await r.json();
             if (!j.ok) throw new Error('refused');
-            done(true);
+            done(true); opener.hidden = true;
           } catch {
-            send.disabled = false; send.textContent = 'Send note';
+            send.disabled = false; send.textContent = 'Send review';
             err.textContent = "That didn't send. Try again, or email it to hello@rojr.co.";
           }
         });
-        $('[data-note]').hidden = false;
+        // Closing keeps whatever they've typed. The email's link (#note) opens it straight away.
+        const box = $('[data-note]') as HTMLDialogElement, opener = $('[data-note-open]');
+        const open = () => { if (!box.open) { box.showModal(); document.documentElement.style.overflow = 'hidden'; } };
+        const fromLink = () => { if (location.hash === '#note') open(); };
+        opener.addEventListener('click', open);
+        $('[data-note-close]').addEventListener('click', () => box.close());
+        let downOutside = false;   // a drag that starts in the text and ends outside doesn't close it
+        box.addEventListener('mousedown', (e) => { downOutside = e.target === box; });
+        box.addEventListener('click', (e) => { if (e.target === box && downOutside) box.close(); });
+        box.addEventListener('close', () => {
+          document.documentElement.style.overflow = '';
+          if (location.hash === '#note') history.replaceState(null, '', location.pathname + location.search);
+        });
+        opener.hidden = note.left;
+        window.addEventListener('hashchange', fromLink);
+        fromLink();
       }
+
+      // The header is see-through over the top of the cover and turns solid once you scroll.
+      const solid = () => $('[data-sticky]').classList.toggle('solid', window.scrollY > 8);
+      window.addEventListener('scroll', solid, { passive: true }); solid();
 
       if (!endpoint || !/^[a-f0-9]{20}$/.test(code)) missing();
       else fetch(endpoint + '?gallery=' + encodeURIComponent(code), { cache: 'no-store' }).then((r) => r.json()).then((j) => {
@@ -289,7 +316,7 @@ import { url } from '../lib/shoots';
         try { local = JSON.parse(localStorage.getItem('fav:' + code) || '[]'); } catch {}
         favs = new Set(live ? (j.favourites.length ? j.favourites : local) : []);
         document.title = j.title + ' · Your gallery · JR Francisco Photography';
-        $('[data-title]').textContent = String(j.title).toLowerCase();
+        $('[data-title]').textContent = $('[data-name]').textContent = String(j.title).toLowerCase();
         $('[data-meta]').textContent = [j.date ? fd(j.date) : '', photos.length + ' photos', j.expires ? 'Available until ' + fd(j.expires, false) : ''].filter(Boolean).join(' · ');
         const top = photos.find((p) => p.id === j.cover) || photos[0];   // the cover chosen in the client manager, or the first photo
         if (top) { const c = $('[data-cover]') as HTMLImageElement; setSrc(c, top.id, 2400); c.hidden = false; }
@@ -301,7 +328,6 @@ import { url } from '../lib/shoots';
         $('[data-body]').hidden = false;
         drawGrid();
         setupNote(j.note || null);
-        if (location.hash === '#note' && j.note) requestAnimationFrame(() => $('[data-note]').scrollIntoView());   // from the "how was it?" email
       }).catch(() => missing());
     </script>
   </body>
@@ -314,8 +340,17 @@ import { url } from '../lib/shoots';
   .gl-hero { position: relative; min-height: min(78vh, 760px); display: flex; flex-direction: column; justify-content: space-between; background: var(--fg); color: var(--bg); border-radius: 0 0 var(--band-r) var(--band-r); overflow: hidden; }
   .gl-cover { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
   .gl-shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(28,26,23,.55) 0%, rgba(28,26,23,0) 30%, rgba(28,26,23,0) 50%, rgba(28,26,23,.85) 100%); }
-  .gl-top, .gl-head { position: relative; width: 100%; }
-  .gl-top { display: flex; justify-content: space-between; align-items: center; padding-top: 28px; }
+  .gl-head { position: relative; width: 100%; margin-top: auto; }
+  .gl-sticky { position: sticky; top: 0; z-index: 20; height: 76px; margin-bottom: -76px; color: var(--bg); transition: background-color .2s; }
+  .gl-sticky.solid { background: var(--fg); }
+  .gl-top { display: flex; justify-content: space-between; align-items: center; gap: 20px; height: 100%; }
+  .gl-name { flex: 1; min-width: 0; font: 400 18px/1.3 var(--display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: 0; transition: opacity .2s; }
+  .solid .gl-name { opacity: 1; }
+  .gl-acts { display: flex; gap: 8px; flex: none; }
+  .gl-rev { height: 46px; padding: 0 20px; border: 2px solid var(--bg); border-radius: 999px; background: rgba(28,26,23,.35); color: var(--bg); font: 600 14px var(--body); white-space: nowrap; cursor: pointer; }
+  .gl-rev:hover { background: var(--bg); color: var(--fg); }
+  .gl-sticky :focus-visible { outline-color: var(--bg); }
+  .gl-short { display: none; }
   .gl-logo { color: var(--bg) !important; display: inline-flex; }
   .gl-logo svg { height: 40px; width: auto; fill: currentColor; }
   .gl-zip { display: inline-flex; align-items: center; gap: 8px; height: 46px; padding: 0 20px; border-radius: 999px; background: var(--bg); color: var(--fg) !important; font: 600 14px var(--body); text-decoration: none; }
@@ -351,7 +386,9 @@ import { url } from '../lib/shoots';
   .gl-heart.on svg { fill: currentColor; }
   .gl-empty, .gl-lede { font-size: 17px; color: var(--muted); line-height: 1.6; max-width: 620px; }
   .gl-end { display: flex; justify-content: center; margin-top: 32px; }
-  .gl-say { margin: 64px auto 0; max-width: 680px; box-sizing: border-box; background: var(--card); border-radius: 24px; padding: 36px; scroll-margin-top: 20px; }
+  .gl-say { width: min(640px, calc(100vw - 32px)); max-width: none; max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain; border: 0; background: var(--card); color: var(--fg); border-radius: 24px; padding: 36px; }
+  .gl-say::backdrop { background: rgba(28,26,23,.7); }
+  .gl-x { position: sticky; top: 0; z-index: 1; float: right; margin: -16px -16px 0 8px; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 999px; background: var(--surface); color: var(--fg); display: flex; align-items: center; justify-content: center; cursor: pointer; }
   .gl-say:focus, .gl-say [data-note-done]:focus { outline: none; }
   .gl-say h2 { margin: 0 0 12px; font-family: var(--display); font-weight: 400; font-size: clamp(30px, 5vw, 44px); line-height: 1.05; }
   .gl-say p { margin: 0 0 18px; font-size: 16px; line-height: 1.6; }
@@ -382,9 +419,12 @@ import { url } from '../lib/shoots';
   .gl-stage img { flex: 1; min-width: 0; max-height: 100%; height: 100%; object-fit: contain; }
   .gl-foot { text-align: center; padding: 0 20px 48px; font-size: 13px; color: var(--muted); line-height: 1.7; }
   @media (max-width: 640px) {
-    .gl-say { margin-top: 44px; padding: 26px 20px; }
+    .gl-sticky { height: 64px; margin-bottom: -64px; } .gl-top { gap: 10px; } .gl-name { display: none; }
+    .gl-rev { height: 40px; padding: 0 12px; font-size: 13px; } .gl-tags span { padding: 0 13px; font-size: 14px; }
+    .gl-say { padding: 26px 20px; } .gl-x { margin: -14px -8px 0 8px; }
     .gl-grid figure { border-radius: 8px; }
     .gl-heart { width: 30px; height: 30px; right: 6px; bottom: 6px; } .gl-heart svg { width: 16px; height: 16px; } .gl-hint { display: none; }
-    .gl-top .gl-zip { height: 40px; padding: 0 14px; font-size: 13px; gap: 6px; } .gl-top .gl-zip svg { width: 16px; height: 16px; } .gl-logo svg { height: 34px; } .gl-nav { display: none; } .gl-stage { padding: 0 0 12px; }
+    .gl-top .gl-zip { height: 40px; padding: 0 12px; font-size: 13px; gap: 6px; } .gl-top .gl-zip svg { width: 16px; height: 16px; } .gl-logo svg { height: 34px; } .gl-nav { display: none; } .gl-stage { padding: 0 0 12px; }
   }
+  @media (max-width: 359px) { .gl-long { display: none; } .gl-short { display: inline; } }
 </style>
