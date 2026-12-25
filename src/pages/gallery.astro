@@ -308,6 +308,22 @@ import { url } from '../lib/shoots';
       const solid = () => $('[data-sticky]').classList.toggle('solid', window.scrollY > 8);
       window.addEventListener('scroll', solid, { passive: true }); solid();
 
+      // Parallax: the cover scrolls at about two-thirds of the page's speed. It only ever moves down inside
+      // the hero, by less than the page has scrolled, so no gap can show. Off for people who prefer less motion.
+      const calm = matchMedia('(prefers-reduced-motion: reduce)');
+      const cover = $('[data-cover]'), hero = $('.gl-hero');
+      let tick = 0;
+      const drift = () => {
+        tick = 0;
+        const y = Math.min(Math.max(window.scrollY, 0), hero.offsetHeight);
+        cover.style.transform = calm.matches ? '' : `translate3d(0, ${(y * 0.35).toFixed(1)}px, 0)`;
+      };
+      const queueDrift = () => { if (!tick) tick = requestAnimationFrame(drift); };
+      window.addEventListener('scroll', queueDrift, { passive: true });
+      window.addEventListener('resize', queueDrift);
+      calm.addEventListener('change', queueDrift);
+      drift();
+
       if (!endpoint || !/^[a-f0-9]{20}$/.test(code)) missing();
       else fetch(endpoint + '?gallery=' + encodeURIComponent(code), { cache: 'no-store' }).then((r) => r.json()).then((j) => {
         if (!j || !j.ok) return missing(j && j.expired ? 'This gallery closed on ' + fd(j.expires) + '. Email hello@rojr.co if you still need your photos.' : undefined);
@@ -338,7 +354,7 @@ import { url } from '../lib/shoots';
   .gl a { color: var(--accent); }
   .gl-in { max-width: 1320px; margin: 0 auto; padding: 0 var(--pad); box-sizing: border-box; }
   .gl-hero { position: relative; min-height: min(78vh, 760px); display: flex; flex-direction: column; justify-content: space-between; background: var(--fg); color: var(--bg); border-radius: 0 0 var(--band-r) var(--band-r); overflow: hidden; }
-  .gl-cover { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .gl-cover { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; will-change: transform; }
   .gl-shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(28,26,23,.55) 0%, rgba(28,26,23,0) 30%, rgba(28,26,23,0) 50%, rgba(28,26,23,.85) 100%); }
   .gl-head { position: relative; width: 100%; margin-top: auto; }
   .gl-sticky { position: sticky; top: 0; z-index: 20; height: 76px; margin-bottom: -76px; color: var(--bg); transition: background-color .2s; }
