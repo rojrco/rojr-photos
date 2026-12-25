@@ -29,7 +29,7 @@ import { url } from '../lib/shoots';
       </div>
     </div>
     <header class="gl-hero">
-      <img class="gl-cover" alt="" data-cover hidden />
+      <div class="gl-pin"><img class="gl-cover" alt="" data-cover hidden /></div>
       <div class="gl-shade"></div>
       <div class="gl-in gl-head">
         <span class="gl-kicker">Your gallery</span>
@@ -309,8 +309,9 @@ import { url } from '../lib/shoots';
       window.addEventListener('scroll', solid, { passive: true }); solid();
 
       // Parallax: the cover scrolls at about two-thirds of the page's speed. It only ever moves down inside
-      // the hero, by less than the page has scrolled, so no gap can show. Off for people who prefer less motion.
-      const calm = matchMedia('(prefers-reduced-motion: reduce)');
+      // the hero, by less than the page has scrolled, so no gap can show. Off for people who prefer less motion,
+      // and on touch screens, where scrolling runs ahead of scripts and this stutters: there, CSS pins the cover (.gl-pin).
+      const calm = matchMedia('(prefers-reduced-motion: reduce), (hover: none) and (pointer: coarse)');
       const cover = $('[data-cover]'), hero = $('.gl-hero');
       let tick = 0;
       const drift = () => {
@@ -354,7 +355,18 @@ import { url } from '../lib/shoots';
   .gl a { color: var(--accent); }
   .gl-in { max-width: 1320px; margin: 0 auto; padding: 0 var(--pad); box-sizing: border-box; }
   .gl-hero { position: relative; min-height: min(78vh, 760px); display: flex; flex-direction: column; justify-content: space-between; background: var(--fg); color: var(--bg); border-radius: 0 0 var(--band-r) var(--band-r); overflow: hidden; }
-  .gl-cover { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; will-change: transform; }
+  .gl-pin { position: absolute; inset: 0; }
+  .gl-cover { display: block; width: 100%; height: 100%; object-fit: cover; }
+  @media (hover: hover), (pointer: fine) { .gl-cover { will-change: transform; } }
+  /* Touch screens: the cover holds still while the page slides over it. Sticky is done by the browser's own scrolling, so it stays smooth.
+     The box is twice the hero's height to give the photo room to stay put; the hero clips the rest. */
+  @media (hover: none) and (pointer: coarse) and (prefers-reduced-motion: no-preference) {
+    @supports (overflow: clip) {
+      .gl-hero { overflow: clip; }
+      .gl-pin { bottom: auto; height: 200%; }
+      .gl-cover { position: sticky; top: 0; height: 50%; }
+    }
+  }
   .gl-shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(28,26,23,.55) 0%, rgba(28,26,23,0) 30%, rgba(28,26,23,0) 50%, rgba(28,26,23,.85) 100%); }
   .gl-head { position: relative; width: 100%; margin-top: auto; }
   .gl-sticky { position: sticky; top: 0; z-index: 20; height: 76px; margin-bottom: -76px; color: var(--bg); transition: background-color .2s; }
