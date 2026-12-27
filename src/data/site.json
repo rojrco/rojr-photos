@@ -9,12 +9,13 @@
   "linkedin": "http://linkedin.com/in/jr-rolando-f-9b738663",
   "hero": [
     {
-      "label": "Show portrait work: Brynn",
+      "label": "Show a portrait of JR",
       "icon": "person",
-      "shoot": "brynn-swish-models",
-      "photo": "01-1Z4A0243.jpg",
-      "caption": "Brynn · Swish Models",
-      "position": "50% 25%"
+      "shoot": "about-jr",
+      "photo": "01-rojr.co-054.jpg",
+      "caption": "JR Francisco",
+      "position": "50% 20%",
+      "side": "#2a1a13"
     },
     {
       "label": "Show couples work: Spirit Sands",

@@ -16,7 +16,9 @@ const icons: Record<string, string> = {
   heart: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
   landscape: '<path d="M3 19l6-8 4 5 3-4 5 7z"/><circle cx="17" cy="6" r="2"/>',
 };
-const hero = site.hero.map((h, i) => ({ ...h, i, img: photo(h.shoot, h.photo) }));
+// `side` (a colour matching the photo's backdrop) is for vertical photos: on wide screens the photo
+// sits on the right and fades into that colour, so the headline doesn't cover the face.
+const hero = site.hero.map((h, i) => ({ ...h, side: (h as { side?: string }).side, i, img: photo(h.shoot, h.photo) }));
 const steps = site.steps.map((s) => ({ ...s, img: photo(s.shoot, s.photo) }));
 const tileClass = ['b-1', 'b-2', 'b-4', 'b-5'];
 // Two strips of photos that drift sideways on scroll: a second and third photo from each shoot.
@@ -33,7 +35,9 @@ function button(h: (typeof hero)[number]) {
   <section class="hero" data-hero>
     <div class="hero-bg" aria-hidden="true">
       {hero.map((h) => (
-        <Image src={h.img} alt="" widths={[800, 1400, 2000]} sizes="100vw" data-bg={h.i} style={`object-position:${h.position}`} loading="lazy" />
+        <div class:list={['bg', h.side && 'side']} data-bg={h.i} style={h.side && `background-color:${h.side}`}>
+          <Image src={h.img} alt="" widths={[800, 1400, 2000]} sizes={h.side ? '(max-width: 760px) 100vw, 62vw' : '100vw'} style={`object-position:${h.position}`} loading="lazy" />
+        </div>
       ))}
       <div class="shade"></div>
     </div>
@@ -127,16 +131,16 @@ function button(h: (typeof hero)[number]) {
   document.fonts?.ready.then(setPeek);
   addEventListener('resize', setPeek);
   if (hero) {
-    const bgs = hero.querySelectorAll<HTMLImageElement>('[data-bg]');
+    const bgs = hero.querySelectorAll<HTMLElement>('[data-bg]');
     const cap = hero.querySelector<HTMLElement>('[data-cap]')!;
     const buttons = hero.querySelectorAll<HTMLButtonElement>('[data-show]');
     // Start loading the background photos once the page is idle so hovering feels instant.
-    const warm = () => bgs.forEach((img) => (img.loading = 'eager'));
+    const warm = () => bgs.forEach((bg) => (bg.querySelector('img')!.loading = 'eager'));
     'requestIdleCallback' in window ? requestIdleCallback(warm) : setTimeout(warm, 1500);
     const set = (i: string | null, caption = '') => {
       if (i === null) hero.removeAttribute('data-active');
       else hero.setAttribute('data-active', i);
-      bgs.forEach((img) => (img.style.opacity = img.dataset.bg === i ? '1' : '0'));
+      bgs.forEach((bg) => (bg.style.opacity = bg.dataset.bg === i ? '1' : '0'));
       buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.show === i)));
       cap.textContent = caption;
     };
