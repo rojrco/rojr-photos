@@ -62,7 +62,11 @@
     "bio2": "my background in design shapes the way i see: the details, the balance between structure and spontaneity, the little things that make an image feel special. photography is how i step away from the screen, connect with people, experiment, and make something that feels personal and intentional.",
     "since": "2011",
     "oneLiner": "thoughtful by design. creative by nature.",
-    "portrait": null
+    "portrait": {
+      "shoot": "about-jr",
+      "photo": "01-rojr.co-054.jpg",
+      "alt": "JR Francisco seated in front of a brown backdrop, holding a film camera, with a curly-haired dog in the foreground"
+    }
   },
   "sessions": [
     {

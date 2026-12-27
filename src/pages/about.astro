@@ -12,7 +12,7 @@ const kinds = [
   { label: 'Families', shoot: 'the-gudmundsons', pos: '50% 40%' },
   { label: 'Brands', shoot: 'almazan-aesthetics', pos: '50% 35%' },
 ].map((k) => ({ ...k, img: shoots.find((s) => s.slug === k.shoot)!.coverImg }));
-const portrait = site.about.portrait as null | { shoot: string; photo: string };
+const portrait = site.about.portrait as null | { shoot: string; photo: string; alt?: string };
 const portraitImg = portrait ? photo(portrait.shoot, portrait.photo) : null;
 ---
 <Base title="About" current="about" description={`About ${site.name}, a photographer in ${site.location}.`}>
@@ -30,7 +30,7 @@ const portraitImg = portrait ? photo(portrait.shoot, portrait.photo) : null;
       </div>
       {portraitImg && (
         <div class="portrait" data-wipe>
-          <Image src={portraitImg} alt={`Portrait of ${site.name}`} widths={[500, 900]} sizes="(max-width: 900px) 100vw, 40vw" />
+          <Image src={portraitImg} alt={portrait?.alt ?? `Portrait of ${site.name}`} widths={[500, 900]} sizes="(max-width: 900px) 100vw, 40vw" />
         </div>
       )}
     </section>
