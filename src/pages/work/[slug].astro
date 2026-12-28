@@ -58,6 +58,13 @@ const all = [shoot.photos.find((p) => p.name === d.cover)!, ...gallery];
       })}
     </div>
 
+    {d.review && (
+      <figure class="review" data-reveal>
+        <blockquote>“{d.review.quote}”</blockquote>
+        <figcaption>{d.review.name}</figcaption>
+      </figure>
+    )}
+
     <a class="next" href={url(`work/${next.slug}/`)} data-reveal>
       <span><span class="k">Next shoot</span><span class="n wide">{next.data.title}</span></span>
       <Image src={next.coverImg} alt="" width={240} height={300} />

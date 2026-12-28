@@ -21,6 +21,8 @@ const shoots = defineCollection({
     session: z.string().optional(),
     season: z.string().optional(),
     location: z.string().optional(),
+    // A client's own words about the shoot, shown under the gallery. Only with their OK.
+    review: z.object({ quote: z.string(), name: z.string() }).optional(),
   }),
 });
 

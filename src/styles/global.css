@@ -162,6 +162,9 @@ body:has(.hero[data-active]) .site-header.over .pill.on { background: #fff; colo
 .shoot-head > div { flex: 1 1 520px; min-width: 0; }
 .story { margin-top: 20px; font-size: 20px; line-height: 1.55; max-width: 680px; }
 .story p { margin: 0 0 14px; }
+.review { margin: clamp(56px, 7vw, 104px) 0; max-width: 960px; }
+.review blockquote { margin: 0; font-size: clamp(26px, 3.4vw, 46px); font-weight: 600; line-height: 1.22; letter-spacing: -.01em; color: var(--accent); text-wrap: balance; }
+.review figcaption { margin-top: 20px; font-size: 17px; font-weight: 600; }
 .meta { display: grid; grid-template-columns: auto auto; gap: 10px 28px; margin: 0; font-size: 15px; }
 .meta dt { color: var(--muted); }
 .meta dd { margin: 0; }
