@@ -180,6 +180,12 @@ body:has(.hero[data-active]) .site-header.over .pill.on { background: #fff; colo
 .next .k { display: block; font-size: 14px; text-transform: uppercase; letter-spacing: .14em; margin-bottom: 10px; color: var(--muted); }
 .next .n { font-size: clamp(28px, 4.2vw, 62px); text-transform: uppercase; }
 .next img { width: 120px; height: 150px; object-fit: cover; border-radius: 16px; flex-shrink: 0; }
+.next > span { min-width: 0; overflow-wrap: break-word; }
+@media (max-width: 640px) {
+  .next { gap: 16px; }
+  .next .n { font-size: clamp(17px, 5.9vw, 32px); }
+  .next img { width: 88px; height: 110px; }
+}
 .center { display: flex; justify-content: center; margin-top: 48px; }
 
 /* Lightbox */
