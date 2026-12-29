@@ -1,6 +1,7 @@
 ---
 import { Image } from 'astro:assets';
 import Base from '../layouts/Base.astro';
+import Reviews from '../components/Reviews.astro';
 import site from '../data/site.json';
 import { getShoots, photo, url } from '../lib/shoots';
 
@@ -115,6 +116,8 @@ function button(h: (typeof hero)[number]) {
       </div>
     </section>
   </section>
+
+  <Reviews />
 </Base>
 
 <script>

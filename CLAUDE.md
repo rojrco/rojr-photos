@@ -26,7 +26,7 @@ One folder per shoot: an `index.md` plus its photos. The folder name is the URL 
 - `featured`: `true` puts the shoot in the homepage bento ("Fresh from the lab"). Exactly 4 should be featured; the first 4 by `order` are used. Below the bento, the homepage lists the next 6 shoots by `order` that aren't featured, then a "See all N shoots" link to Work.
 - `hidden`: `true` removes the shoot from the site without deleting it.
 - Optional: `session`, `season`, `location` (shown in the details list).
-- `review` (optional): `quote` and `name`, a client's own words shown under the gallery. Only add one JR confirms the client agreed to share, and keep their wording. The page adds the quote marks; the opening one hangs outside the text edge (JR's preference for pull quotes, `text-indent` on `.review blockquote`).
+- `review` (optional): `quote` and `name`, a client's own words shown under the gallery. Only add one JR confirms the client agreed to share, and keep their wording. The page adds the quote marks; the opening one hangs outside the text edge (JR's preference for pull quotes, `text-indent` on `.review blockquote`). It also joins the rotating "Kind words" section at the bottom of the homepage (`src/components/Reviews.astro`) by itself; add `photo` (a file in the folder, best at 4:5) to pick the picture shown there, otherwise it uses the cover.
 - Body: the story, in Markdown, in JR's words. Never invent details about clients or shoots; ask JR.
 
 Photos show in filename order, so they're numbered `01-`, `02-`, ... Store web versions only: max 2000 px long edge, JPEG ~84 quality. The build makes responsive WebP sizes.

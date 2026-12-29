@@ -1,0 +1,90 @@
+---
+// Client reviews, one at a time. Every shoot with a `review` in its front matter appears here by itself.
+// Rotates every 8 seconds; stops for good once the visitor uses the controls. With JS off, all show in a list.
+import { Image } from 'astro:assets';
+import { getShoots, photo, url } from '../lib/shoots';
+
+const items = (await getShoots())
+  .filter((s) => s.data.review)
+  .map((s) => ({ ...s.data.review!, slug: s.slug, title: s.data.title, img: s.data.review!.photo ? photo(s.slug, s.data.review!.photo) : s.coverImg }));
+---
+{items.length > 0 && (
+  <section class="voices" aria-labelledby="voices-h" data-voices>
+    <div class="v-bar">
+      <h2 class="h2 wide" id="voices-h" data-reveal>Kind words</h2>
+      {items.length > 1 && (
+        <div class="v-ctl" data-v-ctl hidden>
+          <span class="v-count" aria-hidden="true"><span data-v-now>1</span> / {items.length}</span>
+          <button type="button" data-v-play aria-label="Pause reviews"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-pause" d="M9 6v12M15 6v12" /><path class="i-play" d="M8 5.5v13l10.5-6.5z" /></svg></button>
+          <button type="button" data-v-prev aria-label="Previous review"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" /></svg></button>
+          <button type="button" data-v-next aria-label="Next review"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg></button>
+        </div>
+      )}
+    </div>
+    <div class="v-stage" data-v-stage data-reveal style="--i:1">
+      {items.map((r, i) => (
+        <figure class="v-item" role="group" aria-label={`Review ${i + 1} of ${items.length}`} data-v-item>
+          <div class="v-im"><Image src={r.img} alt="" widths={[480, 900]} sizes="(max-width: 760px) 100vw, 33vw" loading="lazy" /></div>
+          <div class="v-txt">
+            <blockquote>“{r.quote}”</blockquote>
+            <figcaption><span>{r.name}</span><a href={url(`work/${r.slug}/`)}>See the shoot<span class="visually-hidden">: {r.title}</span></a></figcaption>
+          </div>
+        </figure>
+      ))}
+    </div>
+  </section>
+)}
+
+<script>
+  const root = document.querySelector<HTMLElement>('[data-voices]');
+  const items = root ? [...root.querySelectorAll<HTMLElement>('[data-v-item]')] : [];
+  if (root && items.length > 1) {
+    const $ = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
+    const stage = $('[data-v-stage]'), play = $<HTMLButtonElement>('[data-v-play]'), now = $('[data-v-now]');
+    const EVERY = 8000;
+    let at = 0, timer = 0, onScreen = false, held = false;
+    let playing = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const show = (n: number) => {
+      at = (n + items.length) % items.length;
+      items.forEach((el, i) => { el.classList.toggle('on', i === at); el.inert = i !== at; });
+      now.textContent = String(at + 1);
+    };
+    // Runs only while the section is on screen, the tab is visible, and nobody is hovering or tabbing through it.
+    const tick = () => {
+      clearTimeout(timer);
+      if (playing && onScreen && !held && !document.hidden) timer = window.setTimeout(() => { show(at + 1); tick(); }, EVERY);
+    };
+    const setPlaying = (on: boolean) => {
+      playing = on;
+      root.classList.toggle('paused', !on);
+      play.setAttribute('aria-label', on ? 'Pause reviews' : 'Play reviews');
+      stage.setAttribute('aria-live', on ? 'off' : 'polite');   // read new reviews aloud only when the visitor moves them
+      tick();
+    };
+    const go = (d: number) => { setPlaying(false); show(at + d); };
+
+    $('[data-v-prev]').addEventListener('click', () => go(-1));
+    $('[data-v-next]').addEventListener('click', () => go(1));
+    play.addEventListener('click', () => { setPlaying(!playing); });
+    stage.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') { held = true; tick(); } });
+    stage.addEventListener('pointerleave', () => { held = false; tick(); });
+    stage.addEventListener('focusin', () => { held = true; tick(); });
+    stage.addEventListener('focusout', () => { held = false; tick(); });
+    document.addEventListener('visibilitychange', tick);
+    new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; tick(); }, { threshold: 0.35 }).observe(stage);
+
+    // Swipe on phones.
+    let x = 0, y = 0;
+    stage.addEventListener('touchstart', (e) => { x = e.touches[0].clientX; y = e.touches[0].clientY; }, { passive: true });
+    stage.addEventListener('touchend', (e) => {
+      const dx = e.changedTouches[0].clientX - x, dy = e.changedTouches[0].clientY - y;
+      if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.5) go(dx < 0 ? 1 : -1);
+    }, { passive: true });
+
+    root.classList.add('js');
+    $('[data-v-ctl]').hidden = false;
+    show(0);
+    setPlaying(playing);
+  }
+</script>

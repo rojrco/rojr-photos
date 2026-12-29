@@ -21,6 +21,7 @@ season: "Fall 2026"
 review:
   quote: "You captured our moments beautifully, allowed us to be creative with your guidance. It was a wonderful experience."
   name: "Juliet, Jane Mars Collection"
+  photo: "30-1Z4A5718-v2.jpg"
 ---
 
 Juliet and Angelina are the mother-daughter duo behind Jane Mars Collection, making handmade jewellery, totes and purses. In their words: “Inspired by cultures & places we've called home. Timeless design, crafted with care.”

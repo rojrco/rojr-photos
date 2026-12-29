@@ -23,6 +23,7 @@ location: "Assiniboine Park, Winnipeg"
 review:
   quote: "He was professional, made sure the shoot was catered to us as a couple, made it comfortable for us and the results were better than we expected!"
   name: "Kaylee"
+  photo: "13-1Z4A5028.jpg"
 ---
 
 I was approached by one of Clark’s friends and asked to take photos of their engagement in real time.
