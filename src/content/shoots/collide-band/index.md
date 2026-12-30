@@ -17,6 +17,10 @@ photos:
   - "49-1Z4A3733.jpg"
   - "53-1Z4A3752.jpg"
 featured: false
+review:
+  quote: "We loved working with JR! He really captured the warmth, fun and personality we wanted in our photos. He also gave great direction and helped the environment feel relaxed and natural for our team!"
+  name: "Rhythm, Director of Collide Conference"
+  photo: "13-1Z4A3632-Edit.jpg"
 ---
 
 Portraits for the in-house band for Collide Conference, a young adult conference in Winnipeg, MB.
