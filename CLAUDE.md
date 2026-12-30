@@ -8,7 +8,7 @@ This repository is the whole website. There is no CMS: JR manages content by ask
 - Design: Prairie palette (bone `#ECE5D8`, ink `#1C1A17`, rust `#A8432A`), Dela Gothic One headings, Archivo body. Fonts are self-hosted in `src/assets/fonts/`. All styles are in `src/styles/global.css`.
 - Pages: `src/pages/` (home, `work/` index, `work/[slug]` shoot template, about, book, 404). Layout, header and footer: `src/layouts/Base.astro`.
 - Scroll motion (inspired by littleghost.ca): `src/scripts/motion.ts` plus the "Scroll motion" block in `global.css`. Add `data-reveal` (fade up; `style="--i:N"` to delay), `data-stagger` on a parent (children reveal one after another), `data-wipe` on an `overflow:hidden` box with an image (uncovers from the bottom and zooms 125%→100% with scroll), or `data-drift="1|-1"` (sideways drift). It only runs when JS is on and the visitor hasn't asked for reduced motion; otherwise everything shows normally.
-- No third-party services: no analytics, no form service, no image CDN, no Google Fonts. Keep it that way unless JR asks.
+- No third-party services: no form service, no image CDN, no Google Fonts. Keep it that way unless JR asks. The one exception, at JR's request (Dec 2026), is Cloudflare Web Analytics: a cookie-free script at the end of `Base.astro`, site `rojr.co` in JR's Cloudflare account (GitHub sign-in). It's left off `noindex` pages so private gallery and contract codes never reach it.
 
 ## Content: where things live
 

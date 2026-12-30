@@ -94,5 +94,7 @@ const nav = [
       </div>
     </footer>
     <script>import '../scripts/motion.ts';</script>
+    {/* Cloudflare Web Analytics (cookie-free). Public pages only: gallery and contract links hold private client codes. */}
+    {!noindex && import.meta.env.PROD && <script is:inline type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "fc824466a22e4d4588de66319248fa7b"}'></script>}
   </body>
 </html>
