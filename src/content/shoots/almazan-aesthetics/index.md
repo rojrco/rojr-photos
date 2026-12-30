@@ -17,6 +17,10 @@ photos:
   - "15-1Z4A3061.jpg"
   - "16-1Z4A3239.jpg"
 featured: true
+review:
+  quote: "He was very on top of things, super organized, and attentive to all the little details. Communication was easy, and the overall service was excellent. I’m really happy with the final photos and would highly recommend him."
+  name: "Marlenne, Almazan Aesthetics"
+  photo: "03-1Z4A2628.jpg"
 ---
 
 What better way to celebrate International Women’s Day by spotlighting women who are building something of their own.
